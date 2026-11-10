@@ -15,6 +15,7 @@ use App\Core\Router;
 use App\Controllers\AnalysisController;
 use App\Controllers\FieldController;
 use App\Controllers\UnitController;
+use App\Controllers\AssignmentController;
 
 $router = new Router();
 
@@ -128,6 +129,45 @@ $router->post('/unit/update', function (): void {
 
 $router->post('/unit/delete', function (): void {
     $controller = new UnitController();
+    $controller->delete();
+});
+
+// Beweidungsübersicht
+$router->get('/assignment', function (): void {
+    $controller = new AssignmentController();
+    $controller->index();
+});
+
+$router->get('/assignment/create', function (): void {
+    $controller = new AssignmentController();
+    $controller->create();
+});
+
+$router->post('/assignment/store', function (): void {
+    $controller = new AssignmentController();
+    $controller->store();
+});
+
+$router->get('/assignment/details', function (): void {
+    $controller = new AssignmentController();
+    $controller->details();
+});
+
+// Beweidung bearbeiten
+$router->get('/assignment/edit', function (): void {
+    $controller = new AssignmentController();
+    $controller->edit();
+});
+
+// Änderungen an einer Beweidung speichern
+$router->post('/assignment/update', function (): void {
+    $controller = new AssignmentController();
+    $controller->update();
+});
+
+// Beweidung löschen
+$router->post('/assignment/delete', function (): void {
+    $controller = new AssignmentController();
     $controller->delete();
 });
 

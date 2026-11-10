@@ -139,4 +139,38 @@ class UnitRepository
 
         $statement->execute(['id' => $id]);
     }
+
+    public function findAllWithCurrentField(): array
+    {
+        $sql = '
+            SELECT
+                u.Id,
+                u.Tag,
+                u.Kind,
+                a.FieldID AS FieldId,
+                f.Number AS FieldNumber
+            FROM Unit u
+            LEFT JOIN Assignment a
+                ON a.Id = (
+                    SELECT a2.Id
+                    FROM Assignment a2
+                    WHERE a2.UnitID = u.Id
+                    AND a2.StartDate <= date("now")
+                    AND (
+                        a2.EndDate IS NULL
+                        OR a2.EndDate >= date("now")
+                    )
+                    ORDER BY a2.StartDate DESC, a2.Id DESC
+                    LIMIT 1
+                )
+            LEFT JOIN Field f
+                ON f.Id = a.FieldID
+            ORDER BY
+                CASE WHEN f.Number IS NULL THEN 1 ELSE 0 END,
+                f.Number,
+                u.Tag
+        ';
+
+        return $this->db->query($sql)->fetchAll();
+    }
 }
