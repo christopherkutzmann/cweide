@@ -37,6 +37,40 @@ class FieldRepository
         return $fields;
     }
 
+    public function findActive(): array
+    {
+        $statement = $this->db->query(
+            'SELECT * FROM Field
+            WHERE ArchivedDate IS NULL
+            ORDER BY Number'
+        );
+
+        $fields = [];
+
+        while ($row = $statement->fetch()) {
+            $fields[] = Field::fromArray($row);
+        }
+
+        return $fields;
+    }
+
+    public function findArchived(): array
+    {
+        $statement = $this->db->query(
+            'SELECT * FROM Field
+            WHERE ArchivedDate IS NOT NULL
+            ORDER BY Number'
+        );
+
+        $fields = [];
+
+        while ($row = $statement->fetch()) {
+            $fields[] = Field::fromArray($row);
+        }
+
+        return $fields;
+    }
+
     /**
      * Sucht eine Fläche anhand ihrer ID.
      */
@@ -51,5 +85,68 @@ class FieldRepository
         $row = $statement->fetch();
 
         return $row ? Field::fromArray($row) : null;
+    }
+
+    public function create(Field $field): int
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO Field (Number, Description, Area, CreationDate, ArchivedDate)
+            VALUES (:number, :description, :area, :creationDate, :archivedDate)'
+        );
+
+        $statement->execute([
+            'number' => $field->number,
+            'description' => $field->description,
+            'area' => $field->area,
+            'creationDate' => $field->creationDate,
+            'archivedDate' => $field->archivedDate,
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function update(Field $field): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE Field
+            SET Number = :number,
+                Description = :description,
+                Area = :area,
+                ArchivedDate = :archivedDate
+            WHERE Id = :id'
+        );
+
+        $statement->execute([
+            'id' => $field->id,
+            'number' => $field->number,
+            'description' => $field->description,
+            'area' => $field->area,
+            'archivedDate' => $field->archivedDate,
+        ]);
+    }
+
+    public function setArchivedDate(int $id, ?string $archivedDate): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE Field
+            SET ArchivedDate = :archivedDate
+            WHERE Id = :id'
+        );
+
+        $statement->execute([
+            'id' => $id,
+            'archivedDate' => $archivedDate,
+        ]);
+    }
+
+    public function delete(int $id): void
+    {
+        $statement = $this->db->prepare(
+            'DELETE FROM Field WHERE Id = :id'
+        );
+
+        $statement->execute([
+            'id' => $id,
+        ]);
     }
 }

@@ -12,6 +12,8 @@ if ($config['app']['debug']) {
 }
 
 use App\Core\Router;
+use App\Controllers\AnalysisController;
+use App\Controllers\FieldController;
 
 $router = new Router();
 
@@ -24,6 +26,72 @@ $router->get('/', function (): void {
 // Testseite
 $router->get('/test', function (): void {
     echo '<h1>Router funktioniert!</h1>';
+});
+
+// Analyse
+$router->get('/analysis', function (): void {
+    $controller = new AnalysisController();
+    $controller->index();
+});
+
+// Weidenübersicht
+$router->get('/field', function (): void {
+    $controller = new FieldController();
+    $controller->index();
+});
+
+// Archivierte Weiden anzeigen
+$router->get('/field/archived', function (): void {
+    $controller = new FieldController();
+    $controller->archived();
+});
+
+// Weide im Detail
+$router->get('/field/details', function (): void {
+    $controller = new FieldController();
+    $controller->details();
+});
+
+// Neue Weide anzeigen
+$router->get('/field/create', function (): void {
+    $controller = new FieldController();
+    $controller->create();
+});
+
+// Neue Weide speichern
+$router->post('/field/store', function (): void {
+    $controller = new FieldController();
+    $controller->store();
+});
+
+// Weide bearbeiten – Formular anzeigen
+$router->get('/field/edit', function (): void {
+    $controller = new FieldController();
+    $controller->edit();
+});
+
+// Änderungen an einer Weide speichern
+$router->post('/field/update', function (): void {
+    $controller = new FieldController();
+    $controller->update();
+});
+
+// Weide archivieren
+$router->post('/field/archive', function (): void {
+    $controller = new FieldController();
+    $controller->archive();
+});
+
+// Weide reaktivieren
+$router->post('/field/unarchive', function (): void {
+    $controller = new FieldController();
+    $controller->unarchive();
+});
+
+// Weide endgültig löschen
+$router->post('/field/delete', function (): void {
+    $controller = new FieldController();
+    $controller->delete();
 });
 
 $router->dispatch(
