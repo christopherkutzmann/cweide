@@ -1,0 +1,9 @@
+/vendor/
+/storage/logs/*
+/storage/cache/*
+/.env
+/.env.*
+!/ .env.example
+/database/*.db
+/database/*.sqlite
+/database/*.sqlite3
