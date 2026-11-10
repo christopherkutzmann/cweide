@@ -25,6 +25,9 @@
         ];
 
         shellHook = ''
+            alias cweide-start='php -S 127.0.0.1:8000 -t public'
+            alias cweide-stop='pkill -f "php -S 127.0.0.1:8000"'
+
             echo "================================="
             echo " CWeide Development Environment"
             echo "================================="
