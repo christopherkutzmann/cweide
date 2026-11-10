@@ -14,6 +14,7 @@ if ($config['app']['debug']) {
 use App\Core\Router;
 use App\Controllers\AnalysisController;
 use App\Controllers\FieldController;
+use App\Controllers\UnitController;
 
 $router = new Router();
 
@@ -91,6 +92,42 @@ $router->post('/field/unarchive', function (): void {
 // Weide endgültig löschen
 $router->post('/field/delete', function (): void {
     $controller = new FieldController();
+    $controller->delete();
+});
+
+// Tierübersicht
+$router->get('/unit', function (): void {
+    $controller = new UnitController();
+    $controller->index();
+});
+
+$router->get('/unit/details', function (): void {
+    $controller = new UnitController();
+    $controller->details();
+});
+
+$router->get('/unit/create', function (): void {
+    $controller = new UnitController();
+    $controller->create();
+});
+
+$router->post('/unit/store', function (): void {
+    $controller = new UnitController();
+    $controller->store();
+});
+
+$router->get('/unit/edit', function (): void {
+    $controller = new UnitController();
+    $controller->edit();
+});
+
+$router->post('/unit/update', function (): void {
+    $controller = new UnitController();
+    $controller->update();
+});
+
+$router->post('/unit/delete', function (): void {
+    $controller = new UnitController();
     $controller->delete();
 });
 

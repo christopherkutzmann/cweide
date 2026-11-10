@@ -72,4 +72,71 @@ class UnitRepository
 
         return $units;
     }
+
+    /**
+     * Erstellt eine neue Einheit.
+     */
+    public function create(Unit $unit): int
+    {
+        $statement = $this->db->prepare(
+            'INSERT INTO Unit (
+                Tag,
+                Kind,
+                Description,
+                BirthDate,
+                CreationDate
+            ) VALUES (
+                :tag,
+                :kind,
+                :description,
+                :birthDate,
+                :creationDate
+            )'
+        );
+
+        $statement->execute([
+            'tag' => $unit->tag,
+            'kind' => $unit->kind,
+            'description' => $unit->description,
+            'birthDate' => $unit->birthDate,
+            'creationDate' => $unit->creationDate,
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    /**
+     * Aktualisiert eine bestehende Einheit.
+     */
+    public function update(Unit $unit): void
+    {
+        $statement = $this->db->prepare(
+            'UPDATE Unit SET
+                Tag = :tag,
+                Kind = :kind,
+                Description = :description,
+                BirthDate = :birthDate
+            WHERE Id = :id'
+        );
+
+        $statement->execute([
+            'tag' => $unit->tag,
+            'kind' => $unit->kind,
+            'description' => $unit->description,
+            'birthDate' => $unit->birthDate,
+            'id' => $unit->id,
+        ]);
+    }
+
+    /**
+     * Löscht eine Einheit anhand ihrer ID.
+     */
+    public function delete(int $id): void
+    {
+        $statement = $this->db->prepare(
+            'DELETE FROM Unit WHERE Id = :id'
+        );
+
+        $statement->execute(['id' => $id]);
+    }
 }

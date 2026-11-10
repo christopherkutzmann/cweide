@@ -84,7 +84,7 @@ function e(?string $value): string
     <form
         method="POST"
         action="/field/delete"
-        onsubmit="return confirm('Möchtest du diese Weide wirklich endgültig löschen? Alle zugehörigen Belegungen werden ebenfalls gelöscht!');"
+        onsubmit="return confirm('Soll diese Weide wirklich endgültig gelöscht werden? Alle zugehörigen Belegungen werden ebenfalls gelöscht!');"
     >
         <input
             type="hidden"
