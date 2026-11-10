@@ -3,7 +3,7 @@
 /storage/cache/*
 /.env
 /.env.*
-!/ .env.example
+!/.env.example
 /database/*.db
 /database/*.sqlite
 /database/*.sqlite3
