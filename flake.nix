@@ -18,21 +18,21 @@
     in {
       devShells.${system}.default = pkgs.mkShell {
         packages = [
-          php
-          pkgs.sqlite
-          pkgs.git
-          pkgs.composer
+            php
+            pkgs.sqlite
+            pkgs.git
+            pkgs.php84Packages.composer
         ];
 
         shellHook = ''
-          echo "================================="
-          echo " CWeide Development Environment"
-          echo "================================="
-          echo "PHP:     $(php --version | head -n 1)"
-          echo "SQLite:  $(sqlite3 --version)"
-          echo "Composer: $(composer --version)"
-          echo ""
+            echo "================================="
+            echo " CWeide Development Environment"
+            echo "================================="
+            echo "PHP:      $(php --version | head -n 1)"
+            echo "SQLite:   $(sqlite3 --version)"
+            echo "Composer: $(composer --version)"
+            echo ""
         '';
-      };
+        };
     };
 }
