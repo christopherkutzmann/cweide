@@ -89,4 +89,58 @@ class AssignmentRepository
 
         return $this->db->query($sql)->fetchAll();
     }
+
+    /**
+     * Gibt alle Belegungen einer Fläche inklusive Tierdaten
+     * für einen bestimmten Auswertungszeitraum zurück.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findForAnalysis(
+        int $fieldId,
+        ?string $filterStartDate = null,
+        ?string $filterEndDate = null
+    ): array {
+        $sql = '
+            SELECT
+                a.Id,
+                a.FieldID,
+                a.UnitID,
+                a.StartDate,
+                COALESCE(a.EndDate, :effectiveEndDate) AS EndDate,
+                u.Tag AS UnitTag,
+                u.Kind AS UnitKind,
+                u.BirthDate AS UnitBirthDate
+            FROM Assignment a
+            INNER JOIN Unit u ON u.Id = a.UnitID
+            WHERE a.FieldID = :fieldId
+        ';
+
+        $params = [
+            'fieldId' => $fieldId,
+            'effectiveEndDate' => $filterEndDate
+                ?? (new \DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ];
+
+        if ($filterStartDate !== null) {
+            $sql .= '
+                AND (a.EndDate IS NULL OR a.EndDate >= :filterStartDate)
+            ';
+            $params['filterStartDate'] = $filterStartDate;
+        }
+
+        if ($filterEndDate !== null) {
+            $sql .= '
+                AND a.StartDate <= :filterEndDate
+            ';
+            $params['filterEndDate'] = $filterEndDate;
+        }
+
+        $sql .= ' ORDER BY a.StartDate';
+
+        $statement = $this->db->prepare($sql);
+        $statement->execute($params);
+
+        return $statement->fetchAll();
+    }
 }
