@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+$csrfToken = \App\Core\Csrf::token();
+
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
@@ -16,6 +18,8 @@ function kindName(int $kind): string
         default => 'Unbekannt',
     };
 }
+
+ob_start();
 ?>
 
 <h1>Tierdetails</h1>
@@ -50,8 +54,9 @@ function kindName(int $kind): string
 </table>
 
 <p>
-    <a href="/unit/edit?id=<?= $unit->id ?>">Tier bearbeiten</a>
+    <a href="/unit/edit?id=<?= (int) $unit->id ?>">Tier bearbeiten</a>
 </p>
+
 <p>
     <a href="/unit">Zurück zum Tierbestand</a>
 </p>
@@ -61,6 +66,17 @@ function kindName(int $kind): string
     method="post"
     onsubmit="return confirm('Möchtest du dieses Tier wirklich löschen? Alle zugehörigen Beweidungen werden ebenfalls gelöscht.');"
 >
-    <input type="hidden" name="id" value="<?= $unit->id ?>">
+    <input
+        type="hidden"
+        name="_csrf_token"
+        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
+    <input type="hidden" name="id" value="<?= (int) $unit->id ?>">
     <button type="submit">Tier löschen</button>
 </form>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Tierdetails';
+
+require __DIR__ . '/../Layouts/main.php';

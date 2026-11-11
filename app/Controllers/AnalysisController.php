@@ -8,6 +8,7 @@ use App\Core\Database;
 use App\Repositories\AssignmentRepository;
 use App\Services\AnalysisService;
 use App\Services\GvCalculator;
+use App\Repositories\FieldRepository;
 
 class AnalysisController
 {
@@ -28,25 +29,24 @@ class AnalysisController
 
     public function index(): void
     {
+        $fieldRepository = new FieldRepository();
+        $fields = $fieldRepository->findActive();
+
         $fieldId = filter_input(INPUT_GET, 'fieldId', FILTER_VALIDATE_INT);
 
-        $startDate = $_GET['startDate'] ?? null;
-        $endDate = $_GET['endDate'] ?? null;
+        $startDate = $_GET['startDate'] ?? '';
+        $endDate = $_GET['endDate'] ?? '';
 
         $periods = [];
 
         if ($fieldId !== false && $fieldId !== null && $fieldId > 0) {
             $periods = $this->analysisService->analyzeField(
                 $fieldId,
-                $startDate ?: null,
-                $endDate ?: null
+                $startDate !== '' ? $startDate : null,
+                $endDate !== '' ? $endDate : null
             );
         }
 
-        echo '<h1>Flächenauswertung</h1>';
-
-        echo '<pre>';
-        print_r($periods);
-        echo '</pre>';
+        require __DIR__ . '/../Views/Analysis/index.php';
     }
 }

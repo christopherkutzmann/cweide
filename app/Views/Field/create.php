@@ -1,10 +1,21 @@
 <?php
+
 declare(strict_types=1);
+
+$csrfToken = \App\Core\Csrf::token();
+
+ob_start();
 ?>
 
 <h1>Neue Weide erstellen</h1>
 
 <form method="POST" action="/field/store">
+
+    <input
+        type="hidden"
+        name="_csrf_token"
+        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
 
     <div>
         <label for="number">Weidenummer</label>
@@ -42,3 +53,9 @@ declare(strict_types=1);
     <a href="/field">Abbrechen</a>
 
 </form>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Neue Weide';
+
+require __DIR__ . '/../Layouts/main.php';

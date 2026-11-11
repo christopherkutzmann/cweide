@@ -15,6 +15,8 @@ function formatDate(?string $date): string
 
     return (new DateTimeImmutable($date))->format('d.m.Y');
 }
+
+ob_start();
 ?>
 
 <h1>Beweidungen</h1>
@@ -56,3 +58,9 @@ function formatDate(?string $date): string
         <?php endforeach; ?>
     </tbody>
 </table>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Beweidungen';
+
+require __DIR__ . '/../Layouts/main.php';

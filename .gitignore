@@ -7,3 +7,11 @@
 /database/*.db
 /database/*.sqlite
 /database/*.sqlite3
+/storage/login-attempts/*
+!/storage/login-attempts/.gitkeep
+/storage/cache/*
+!/storage/cache/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/backups/*
+!/storage/backups/.gitkeep

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 function e(?string $value): string
@@ -15,6 +16,8 @@ function kindName(int $kind): string
         default => 'Unbekannt',
     };
 }
+
+ob_start();
 ?>
 
 <h1>Tierbestand</h1>
@@ -40,7 +43,7 @@ function kindName(int $kind): string
         <?php foreach ($units as $unit): ?>
             <tr>
                 <td>
-                    <a href="/unit/details?id=<?= $unit->id ?>">
+                    <a href="/unit/details?id=<?= (int) $unit->id ?>">
                         <?= e($unit->tag) ?>
                     </a>
                 </td>
@@ -52,9 +55,17 @@ function kindName(int $kind): string
                     <?= number_format($currentGvByUnit[$unit->id], 1, ',', '.') ?>
                 </td>
                 <td>
-                    Details
+                    <a href="/unit/details?id=<?= (int) $unit->id ?>">
+                        Details
+                    </a>
                 </td>
             </tr>
         <?php endforeach; ?>
     </tbody>
 </table>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Tierbestand';
+
+require __DIR__ . '/../Layouts/main.php';

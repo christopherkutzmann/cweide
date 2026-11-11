@@ -1,10 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
+
+ob_start();
 ?>
 
 <h1>Archivierte Weiden</h1>
@@ -54,3 +57,9 @@ function e(?string $value): string
     </table>
 
 <?php endif; ?>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Archivierte Weiden';
+
+require __DIR__ . '/../Layouts/main.php';

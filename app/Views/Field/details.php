@@ -1,10 +1,15 @@
 <?php
+
 declare(strict_types=1);
+
+$csrfToken = \App\Core\Csrf::token();
 
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
+
+ob_start();
 ?>
 
 <h1>Weide <?= e($field->number) ?></h1>
@@ -37,6 +42,7 @@ function e(?string $value): string
 <p>
     <a href="/field">Zurück zur Weidenübersicht</a>
 </p>
+
 <p>
     <a href="/field/edit?id=<?= (int) $field->id ?>">
         Weide bearbeiten
@@ -48,9 +54,11 @@ function e(?string $value): string
     <form method="POST" action="/field/archive">
         <input
             type="hidden"
-            name="id"
-            value="<?= (int) $field->id ?>"
+            name="_csrf_token"
+            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
         >
+
+        <input type="hidden" name="id" value="<?= (int) $field->id ?>">
 
         <button type="submit">
             Weide archivieren
@@ -66,9 +74,11 @@ function e(?string $value): string
     <form method="POST" action="/field/unarchive">
         <input
             type="hidden"
-            name="id"
-            value="<?= (int) $field->id ?>"
+            name="_csrf_token"
+            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
         >
+        
+        <input type="hidden" name="id" value="<?= (int) $field->id ?>">
 
         <button type="submit">
             Weide reaktivieren
@@ -88,9 +98,11 @@ function e(?string $value): string
     >
         <input
             type="hidden"
-            name="id"
-            value="<?= (int) $field->id ?>"
+            name="_csrf_token"
+            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
         >
+
+        <input type="hidden" name="id" value="<?= (int) $field->id ?>">
 
         <button type="submit">
             Weide endgültig löschen
@@ -98,3 +110,9 @@ function e(?string $value): string
     </form>
 
 <?php endif; ?>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Weide ' . $field->number;
+
+require __DIR__ . '/../Layouts/main.php';

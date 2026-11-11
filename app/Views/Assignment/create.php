@@ -2,15 +2,25 @@
 
 declare(strict_types=1);
 
+$csrfToken = \App\Core\Csrf::token();
+
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
+
+ob_start();
 ?>
 
 <h1>Neue Beweidung erstellen</h1>
 
 <form action="/assignment/store" method="post">
+
+    <input
+        type="hidden"
+        name="_csrf_token"
+        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
 
     <p>
         <label for="fieldId">Weide</label><br>
@@ -87,6 +97,7 @@ function e(?string $value): string
         <?php endforeach; ?>
 
     </div>
+
     <p><strong><span id="unitCount">0</span> Tiere ausgewählt</strong></p>
 
     <p>
@@ -167,3 +178,9 @@ fieldCheckboxes.forEach(fieldCheckbox => {
 
 updateUnitCount();
 </script>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Neue Beweidung';
+
+require __DIR__ . '/../Layouts/main.php';

@@ -6,28 +6,43 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 $config = require __DIR__ . '/../config/config.php';
 
+// Session-Sicherheit
+$isProduction = ($config['app']['environment'] ?? 'development') === 'production';
+
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+ini_set('session.use_trans_sid', '0');
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'domain' => '',
+    'secure' => $isProduction,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+
+session_start();
+
 if ($config['app']['debug']) {
     error_reporting(E_ALL);
     ini_set('display_errors', '1');
 }
 
 use App\Core\Router;
+use App\Core\Auth;
+use App\Core\Csrf;
 use App\Controllers\AnalysisController;
 use App\Controllers\FieldController;
 use App\Controllers\UnitController;
 use App\Controllers\AssignmentController;
+use App\Controllers\AuthController;
 
 $router = new Router();
 
 // Startseite
 $router->get('/', function (): void {
-    echo '<h1>CWeide</h1>';
-    echo '<p>Die Anwendung ist erfolgreich gestartet.</p>';
-});
-
-// Testseite
-$router->get('/test', function (): void {
-    echo '<h1>Router funktioniert!</h1>';
+    require __DIR__ . '/../app/Views/Home/index.php';
 });
 
 // Analyse
@@ -170,6 +185,47 @@ $router->post('/assignment/delete', function (): void {
     $controller = new AssignmentController();
     $controller->delete();
 });
+
+// Anmeldung anzeigen und verarbeiten
+$router->get('/login', function (): void {
+    $controller = new AuthController();
+    $controller->login();
+});
+
+$router->post('/login', function (): void {
+    $controller = new AuthController();
+    $controller->login();
+});
+
+// Abmelden
+$router->post('/logout', function (): void {
+    $controller = new AuthController();
+    $controller->logout();
+});
+
+// Zugriffsschutz
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+
+$publicRoutes = [
+    '/login',
+];
+
+if (!in_array($path, $publicRoutes, true) && !Auth::check()) {
+    header('Location: /login');
+    exit;
+}
+
+// Csrf-Schutz
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $csrfToken = $_POST['_csrf_token'] ?? null;
+
+    if (!Csrf::verify(
+        is_string($csrfToken) ? $csrfToken : null
+    )) {
+        http_response_code(403);
+        exit('Ungültige oder abgelaufene Anfrage. Bitte Seite neu laden.');
+    }
+}
 
 $router->dispatch(
     $_SERVER['REQUEST_METHOD'],

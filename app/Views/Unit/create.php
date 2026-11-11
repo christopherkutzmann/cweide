@@ -1,11 +1,21 @@
 <?php
 
 declare(strict_types=1);
+
+$csrfToken = \App\Core\Csrf::token();
+
+ob_start();
 ?>
 
 <h1>Neues Tier erstellen</h1>
 
 <form action="/unit/store" method="post">
+
+    <input
+        type="hidden"
+        name="_csrf_token"
+        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
 
     <p>
         <label for="tag">Ohrmarkennummer</label><br>
@@ -51,3 +61,9 @@ declare(strict_types=1);
     </p>
 
 </form>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Neues Tier';
+
+require __DIR__ . '/../Layouts/main.php';

@@ -1,10 +1,13 @@
 <?php
+
 declare(strict_types=1);
 
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
+
+ob_start();
 ?>
 
 <h1>Weidenbestand</h1>
@@ -50,3 +53,9 @@ function e(?string $value): string
         <?php endforeach; ?>
     </tbody>
 </table>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Weidenbestand';
+
+require __DIR__ . '/../Layouts/main.php';

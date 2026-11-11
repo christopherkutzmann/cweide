@@ -2,17 +2,27 @@
 
 declare(strict_types=1);
 
+$csrfToken = \App\Core\Csrf::token();
+
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
+
+ob_start();
 ?>
 
 <h1>Tier bearbeiten</h1>
 
 <form action="/unit/update" method="post">
 
-    <input type="hidden" name="id" value="<?= $unit->id ?>">
+    <input
+        type="hidden"
+        name="_csrf_token"
+        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
+
+    <input type="hidden" name="id" value="<?= (int) $unit->id ?>">
 
     <p>
         <label for="tag">Ohrmarkennummer</label><br>
@@ -56,7 +66,13 @@ function e(?string $value): string
 
     <p>
         <button type="submit">Änderungen speichern</button>
-        <a href="/unit/details?id=<?= $unit->id ?>">Abbrechen</a>
+        <a href="/unit/details?id=<?= (int) $unit->id ?>">Abbrechen</a>
     </p>
 
 </form>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Tier bearbeiten';
+
+require __DIR__ . '/../Layouts/main.php';

@@ -1,15 +1,26 @@
 <?php
+
 declare(strict_types=1);
+
+$csrfToken = \App\Core\Csrf::token();
 
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
+
+ob_start();
 ?>
 
 <h1>Weide bearbeiten</h1>
 
 <form method="POST" action="/field/update">
+
+    <input
+        type="hidden"
+        name="_csrf_token"
+        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
 
     <input type="hidden" name="id" value="<?= (int) $field->id ?>">
 
@@ -52,3 +63,9 @@ function e(?string $value): string
     <a href="/field/details?id=<?= (int) $field->id ?>">Abbrechen</a>
 
 </form>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Weide bearbeiten';
+
+require __DIR__ . '/../Layouts/main.php';

@@ -1,5 +1,8 @@
 <?php
+
 declare(strict_types=1);
+
+$csrfToken = \App\Core\Csrf::token();
 
 function e(?string $value): string
 {
@@ -14,11 +17,19 @@ function formatDate(?string $date): string
 
     return (new DateTimeImmutable($date))->format('Y-m-d');
 }
+
+ob_start();
 ?>
 
 <h1>Beweidung bearbeiten</h1>
 
 <form action="/assignment/update" method="post">
+
+    <input
+        type="hidden"
+        name="_csrf_token"
+        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    >
 
     <input type="hidden" name="id" value="<?= (int) $assignment['Id'] ?>">
 
@@ -87,3 +98,9 @@ function formatDate(?string $date): string
     </p>
 
 </form>
+
+<?php
+$content = ob_get_clean();
+$pageTitle = 'Beweidung bearbeiten';
+
+require __DIR__ . '/../Layouts/main.php';
