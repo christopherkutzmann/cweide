@@ -37,6 +37,7 @@ use App\Controllers\FieldController;
 use App\Controllers\UnitController;
 use App\Controllers\AssignmentController;
 use App\Controllers\AuthController;
+use App\Controllers\DatabaseController;
 
 $router = new Router();
 
@@ -201,6 +202,16 @@ $router->post('/login', function (): void {
 $router->post('/logout', function (): void {
     $controller = new AuthController();
     $controller->logout();
+});
+
+$router->get('/database', function (): void {
+    $controller = new DatabaseController();
+    $controller->index();
+});
+
+$router->get('/database/download', function (): void {
+    $controller = new DatabaseController();
+    $controller->download();
 });
 
 // Zugriffsschutz

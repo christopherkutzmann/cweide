@@ -23,7 +23,8 @@ $content = $content ?? '';
             <a href="/field">Weiden</a> |
             <a href="/unit">Tiere</a> |
             <a href="/assignment">Beweidungen</a> |
-            <a href="/analysis">Auswertung</a>
+            <a href="/analysis">Auswertung nach GV</a> |
+            <a href="/database">Datenbanksicherungen</a>
         </nav>
 
         <form method="post" action="/logout">
