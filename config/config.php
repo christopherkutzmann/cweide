@@ -18,6 +18,6 @@ return [
     ],
 
     'database' => [
-        'path' => __DIR__ . '/../database/CWeide.db',
+        'path' => __DIR__ . '/../database/cweide.db',
     ],
 ];

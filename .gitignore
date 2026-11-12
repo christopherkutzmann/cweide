@@ -4,9 +4,8 @@
 /.env
 /.env.*
 !/.env.example
-/database/*.db
-/database/*.sqlite
-/database/*.sqlite3
+/database/*
+!/database/cweide_empty.db
 /storage/login-attempts/*
 !/storage/login-attempts/.gitkeep
 /storage/cache/*
