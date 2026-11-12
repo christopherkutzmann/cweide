@@ -12,64 +12,134 @@ function e(?string $value): string
 ob_start();
 ?>
 
-<h1>Tier bearbeiten</h1>
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Tier bearbeiten</h1>
+        <p class="text-muted mb-0">
+            Angaben zum Tier ändern
+        </p>
+    </div>
 
-<form action="/unit/update" method="post">
-
-    <input
-        type="hidden"
-        name="_csrf_token"
-        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+    <a
+        href="/unit/details?id=<?= (int) $unit->id ?>"
+        class="btn btn-outline-primary"
     >
+        Zurück zu den Tierdetails
+    </a>
+</div>
 
-    <input type="hidden" name="id" value="<?= (int) $unit->id ?>">
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Tierinformationen</h2>
+    </div>
 
-    <p>
-        <label for="tag">Ohrmarkennummer</label><br>
-        <input
-            type="text"
-            id="tag"
-            name="tag"
-            value="<?= e($unit->tag) ?>"
-            required
-        >
-    </p>
+    <div class="card-body">
 
-    <p>
-        <label for="kind">Tierart</label><br>
-        <select id="kind" name="kind" required>
-            <option value="1" <?= $unit->kind === 1 ? 'selected' : '' ?>>Rind</option>
-            <option value="2" <?= $unit->kind === 2 ? 'selected' : '' ?>>Pferd</option>
-            <option value="3" <?= $unit->kind === 3 ? 'selected' : '' ?>>Schaf</option>
-        </select>
-    </p>
+        <form action="/unit/update" method="post">
 
-    <p>
-        <label for="description">Name/Beschreibung</label><br>
-        <input
-            type="text"
-            id="description"
-            name="description"
-            value="<?= e($unit->description) ?>"
-        >
-    </p>
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+            >
 
-    <p>
-        <label for="birthDate">Geburtsdatum</label><br>
-        <input
-            type="date"
-            id="birthDate"
-            name="birthDate"
-            value="<?= e($unit->birthDate) ?>"
-        >
-    </p>
+            <input
+                type="hidden"
+                name="id"
+                value="<?= (int) $unit->id ?>"
+            >
 
-    <p>
-        <button type="submit">Änderungen speichern</button>
-        <a href="/unit/details?id=<?= (int) $unit->id ?>">Abbrechen</a>
-    </p>
+            <div class="row g-3">
 
-</form>
+                <div class="col-md-6">
+                    <label for="tag" class="form-label">
+                        Ohrmarkennummer
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="tag"
+                        name="tag"
+                        value="<?= e($unit->tag) ?>"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="kind" class="form-label">
+                        Tierart
+                    </label>
+
+                    <select
+                        class="form-select"
+                        id="kind"
+                        name="kind"
+                        required
+                    >
+                        <option value="1" <?= (int) $unit->kind === 1 ? 'selected' : '' ?>>
+                            Rind
+                        </option>
+
+                        <option value="2" <?= (int) $unit->kind === 2 ? 'selected' : '' ?>>
+                            Pferd
+                        </option>
+
+                        <option value="3" <?= (int) $unit->kind === 3 ? 'selected' : '' ?>>
+                            Schaf
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="description" class="form-label">
+                        Name / Beschreibung
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="description"
+                        name="description"
+                        value="<?= e($unit->description) ?>"
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="birthDate" class="form-label">
+                        Geburtsdatum
+                    </label>
+
+                    <input
+                        type="date"
+                        class="form-control"
+                        id="birthDate"
+                        name="birthDate"
+                        value="<?= e($unit->birthDate) ?>"
+                    >
+                </div>
+
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">
+                    Änderungen speichern
+                </button>
+
+                <a
+                    href="/unit/details?id=<?= (int) $unit->id ?>"
+                    class="btn btn-outline-secondary"
+                >
+                    Abbrechen
+                </a>
+            </div>
+
+        </form>
+
+    </div>
+</div>
 
 <?php
 $content = ob_get_clean();

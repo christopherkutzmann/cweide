@@ -21,83 +21,150 @@ function formatDate(?string $date): string
 ob_start();
 ?>
 
-<h1>Beweidung bearbeiten</h1>
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Beweidung bearbeiten</h1>
+        <p class="text-muted mb-0">
+            Angaben zur Beweidung ändern
+        </p>
+    </div>
 
-<form action="/assignment/update" method="post">
+    <a href="/assignment" class="btn btn-outline-primary">
+        Zurück zur Beweidungsübersicht
+    </a>
+</div>
 
-    <input
-        type="hidden"
-        name="_csrf_token"
-        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
-    >
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Beweidungsinformationen</h2>
+    </div>
 
-    <input type="hidden" name="id" value="<?= (int) $assignment['Id'] ?>">
+    <div class="card-body">
 
-    <p>
-        <label for="fieldId">Weide</label><br>
-        <select id="fieldId" name="fieldId" required>
-            <?php foreach ($fields as $field): ?>
-                <option
-                    value="<?= $field->id ?>"
-                    <?= (int) $assignment['FieldID'] === $field->id ? 'selected' : '' ?>
+        <form action="/assignment/update" method="post">
+
+            <input
+                type="hidden"
+                name="_csrf_token"
+                value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+            >
+
+            <input
+                type="hidden"
+                name="id"
+                value="<?= (int) $assignment['Id'] ?>"
+            >
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label for="fieldId" class="form-label">
+                        Weide
+                    </label>
+
+                    <select
+                        id="fieldId"
+                        name="fieldId"
+                        class="form-select"
+                        required
+                    >
+                        <?php foreach ($fields as $field): ?>
+                            <option
+                                value="<?= (int) $field->id ?>"
+                                <?= (int) $assignment['FieldID'] === (int) $field->id ? 'selected' : '' ?>
+                            >
+                                <?= e($field->number) ?> <?= e($field->description) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="unitId" class="form-label">
+                        Tier
+                    </label>
+
+                    <select
+                        id="unitId"
+                        name="unitId"
+                        class="form-select"
+                        required
+                    >
+                        <?php foreach ($units as $unit): ?>
+                            <option
+                                value="<?= (int) $unit->id ?>"
+                                <?= (int) $assignment['UnitID'] === (int) $unit->id ? 'selected' : '' ?>
+                            >
+                                <?= e($unit->tag) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="startDate" class="form-label">
+                        Aufweidung
+                    </label>
+
+                    <input
+                        type="date"
+                        id="startDate"
+                        name="startDate"
+                        class="form-control"
+                        value="<?= e(formatDate($assignment['StartDate'])) ?>"
+                        required
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="endDate" class="form-label">
+                        Abweidung
+                    </label>
+
+                    <input
+                        type="date"
+                        id="endDate"
+                        name="endDate"
+                        class="form-control"
+                        value="<?= e(formatDate($assignment['EndDate'])) ?>"
+                    >
+                </div>
+
+                <div class="col-12">
+                    <label for="description" class="form-label">
+                        Beschreibung
+                    </label>
+
+                    <input
+                        type="text"
+                        id="description"
+                        name="description"
+                        class="form-control"
+                        value="<?= e($assignment['Description']) ?>"
+                    >
+                </div>
+
+            </div>
+
+            <hr class="my-4">
+
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">
+                    Änderungen speichern
+                </button>
+
+                <a
+                    href="/assignment"
+                    class="btn btn-outline-secondary"
                 >
-                    <?= e($field->number) ?> <?= e($field->description) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </p>
+                    Abbrechen
+                </a>
+            </div>
 
-    <p>
-        <label for="unitId">Tier</label><br>
-        <select id="unitId" name="unitId" required>
-            <?php foreach ($units as $unit): ?>
-                <option
-                    value="<?= $unit->id ?>"
-                    <?= (int) $assignment['UnitID'] === $unit->id ? 'selected' : '' ?>
-                >
-                    <?= e($unit->tag) ?>
-                </option>
-            <?php endforeach; ?>
-        </select>
-    </p>
+        </form>
 
-    <p>
-        <label for="startDate">Aufweidung</label><br>
-        <input
-            type="date"
-            id="startDate"
-            name="startDate"
-            value="<?= formatDate($assignment['StartDate']) ?>"
-            required
-        >
-    </p>
-
-    <p>
-        <label for="endDate">Abweidung</label><br>
-        <input
-            type="date"
-            id="endDate"
-            name="endDate"
-            value="<?= formatDate($assignment['EndDate']) ?>"
-        >
-    </p>
-
-    <p>
-        <label for="description">Beschreibung</label><br>
-        <input
-            type="text"
-            id="description"
-            name="description"
-            value="<?= e($assignment['Description']) ?>"
-        >
-    </p>
-
-    <p>
-        <button type="submit">Änderungen speichern</button>
-        <a href="/assignment">Abbrechen</a>
-    </p>
-
-</form>
+    </div>
+</div>
 
 <?php
 $content = ob_get_clean();

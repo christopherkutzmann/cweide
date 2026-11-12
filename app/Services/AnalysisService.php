@@ -1,6 +1,5 @@
 <?php
 
-
 declare(strict_types=1);
 
 namespace App\Services;
@@ -11,191 +10,272 @@ use DateTimeImmutable;
 
 class AnalysisService
 {
-public function __construct(
-private AssignmentRepository $assignments,
-private GvCalculator $calculator
-) {
-}
+    public function __construct(
+        private AssignmentRepository $assignments,
+        private GvCalculator $calculator
+    ) {
+    }
 
-/**
-* Liefert alle Belegungen einer Fläche.
-*/
-public function getFieldAssignments(int $fieldId): array
-{
-return $this->assignments->findByFieldId($fieldId);
-}
+    /**
+     * Liefert alle Belegungen einer Fläche.
+     */
+    public function getFieldAssignments(int $fieldId): array
+    {
+        return $this->assignments->findByFieldId($fieldId);
+    }
 
-/**
-* Berechnet den GV-Wert einer Einheit für ein bestimmtes Datum.
-*/
-public function calculateUnitGv(
-int $kind,
-?string $birthDate,
-DateTimeImmutable $date
-): float {
-return $this->calculator->calculate(
-$kind,
-$birthDate,
-$date
-);
-}
+    /**
+     * Berechnet den GV-Wert einer Einheit für ein bestimmtes Datum.
+     */
+    public function calculateUnitGv(
+        int $kind,
+        ?string $birthDate,
+        DateTimeImmutable $date
+    ): float {
+        return $this->calculator->calculate(
+            $kind,
+            $birthDate,
+            $date
+        );
+    }
 
-/**
-* Erstellt die täglichen Auswertungen einer Fläche
-* und fasst identische aufeinanderfolgende Tage zusammen.
-*
-* @return AnalysisPeriod[]
-*/
-public function analyzeField(
-int $fieldId,
-?string $filterStartDate = null,
-?string $filterEndDate = null
-): array {
-$assignments = $this->assignments->findForAnalysis(
-$fieldId,
-$filterStartDate,
-$filterEndDate
-);
+    /**
+     * Erstellt eine paginierte Auswertung.
+     *
+     * Zusammenhängende Tage werden anhand der tatsächlich anwesenden
+     * Tiere gruppiert. Mehrfach vorhandene Belegungen desselben Tieres
+     * werden dabei nur einmal berücksichtigt.
+     *
+     * @return array{
+     *     periods: AnalysisPeriod[],
+     *     total: int
+     * }
+     */
+    public function analyzeFieldPage(
+        ?int $fieldId,
+        ?string $filterStartDate = null,
+        ?string $filterEndDate = null,
+        int $page = 1,
+        int $perPage = 25
+    ): array {
+        if (!in_array($perPage, [25, 50, 100], true)) {
+            $perPage = 25;
+        }
 
-if (count($assignments) === 0) {
-return [];
-}
+        $page = max(1, $page);
 
-$startDate = $filterStartDate !== null
-? new DateTimeImmutable($filterStartDate)
-: new DateTimeImmutable(
-substr($assignments[0]['StartDate'], 0, 10)
-);
+        $assignments = $this->assignments->findForAnalysis(
+            $fieldId,
+            $filterStartDate,
+            $filterEndDate
+        );
 
-$endDate = $filterEndDate !== null
-? new DateTimeImmutable($filterEndDate)
-: new DateTimeImmutable('today');
+        if ($assignments === []) {
+            return [
+                'periods' => [],
+                'total' => 0,
+            ];
+        }
 
-if ($startDate > $endDate) {
-return [];
-}
+        $startDate = $filterStartDate !== null
+            ? new DateTimeImmutable($filterStartDate)
+            : new DateTimeImmutable(
+                substr($assignments[0]['StartDate'], 0, 10)
+            );
 
-$periods = [];
-$currentPeriod = null;
+        $endDate = $filterEndDate !== null
+            ? new DateTimeImmutable($filterEndDate)
+            : new DateTimeImmutable('today');
 
-for (
-$day = $startDate;
-$day <= $endDate;
-$day = $day->modify('+1 day')
-) {
-$dayString = $day->format('Y-m-d');
+        if ($startDate > $endDate) {
+            return [
+                'periods' => [],
+                'total' => 0,
+            ];
+        }
 
-$unitCount = 0;
-$sumGv = 0.0;
-$unitTags = [];
-$singleGvs = [];
+        $firstPeriod = (($page - 1) * $perPage) + 1;
+        $lastPeriod = $page * $perPage;
 
-foreach ($assignments as $assignment) {
-$assignmentStart = substr($assignment['StartDate'], 0, 10);
-$assignmentEnd = substr($assignment['EndDate'], 0, 10);
+        $total = 0;
+        $periods = [];
+        $currentPeriod = null;
 
-if (
-$dayString < $assignmentStart ||
-$dayString > $assignmentEnd
-) {
-continue;
-}
+        for (
+            $day = $startDate;
+            $day <= $endDate;
+            $day = $day->modify('+1 day')
+        ) {
+            $dayString = $day->format('Y-m-d');
 
-$gv = $this->calculator->calculate(
-(int) $assignment['UnitKind'],
-$assignment['UnitBirthDate'],
-$day
-);
+            /*
+             * Tiere werden anhand ihrer UnitID gesammelt.
+             * Dadurch wird ein Tier auch dann nur einmal gezählt,
+             * wenn mehrere Belegungsdatensätze für denselben Tag existieren.
+             */
+            $activeUnits = [];
 
-$unitCount++;
-$sumGv += $gv;
-$singleGvs[] = $gv;
+            foreach ($assignments as $assignment) {
+                $assignmentStart = substr(
+                    $assignment['StartDate'],
+                    0,
+                    10
+                );
 
-$tag = $assignment['UnitTag'] ?? '';
-$unitTags[] = $tag . ' (' . $gv . ' GV)';
-}
+                $assignmentEnd = substr(
+                    $assignment['EndDate'],
+                    0,
+                    10
+                );
 
-$checksum = $this->createChecksum(
-$unitCount,
-$sumGv,
-$unitTags
-);
+                if (
+                    $dayString < $assignmentStart ||
+                    $dayString > $assignmentEnd
+                ) {
+                    continue;
+                }
 
-if (
-$currentPeriod !== null &&
-$currentPeriod['checksum'] === $checksum
-) {
-$currentPeriod['endDate'] = $dayString;
-continue;
-}
+                $unitId = (int) $assignment['UnitID'];
 
-if ($currentPeriod !== null) {
-$periods[] = $this->createPeriod($currentPeriod);
-}
+                if (isset($activeUnits[$unitId])) {
+                    continue;
+                }
 
-$currentPeriod = [
-'startDate' => $dayString,
-'endDate' => $dayString,
-'unitCount' => $unitCount,
-'sumGv' => $sumGv,
-'singleGvs' => $singleGvs,
-'unitTags' => $unitTags,
-'checksum' => $checksum,
-];
-}
+                $gv = $this->calculator->calculate(
+                    (int) $assignment['UnitKind'],
+                    $assignment['UnitBirthDate'],
+                    $day
+                );
 
-if ($currentPeriod !== null) {
-$periods[] = $this->createPeriod($currentPeriod);
-}
+                $activeUnits[$unitId] = [
+                    'gv' => $gv,
+                    'tag' => $assignment['UnitTag'] ?? '',
+                ];
+            }
 
-return $periods;
-}
+            // Einheitliche Reihenfolge der Tiere sicherstellen.
+            ksort($activeUnits, SORT_NUMERIC);
 
-/**
-* Erzeugt den Vergleichsschlüssel für zwei Tagesauswertungen.
-*/
-private function createChecksum(
-int $unitCount,
-float $sumGv,
-array $unitTags
-): string {
-return $unitCount . '|'
-. $sumGv . '|'
-. implode(',', $unitTags);
-}
+            $unitCount = count($activeUnits);
+            $sumGv = 0.0;
+            $singleGvs = [];
+            $unitTags = [];
 
-/**
-* Wandelt eine Tagesgruppe in eine Auswertungsperiode um.
-*/
-private function createPeriod(array $data): AnalysisPeriod
-{
-$start = new DateTimeImmutable($data['startDate']);
-$end = new DateTimeImmutable($data['endDate']);
+            foreach ($activeUnits as $unit) {
+                $sumGv += $unit['gv'];
+                $singleGvs[] = $unit['gv'];
 
-$duration = (int) $start->diff($end)->days + 1;
+                $unitTags[] = $unit['tag']
+                    . ' ('
+                    . $unit['gv']
+                    . ' GV)';
+            }
 
-$groupedGvs = [];
+            /*
+             * Entscheidend für die Gruppierung sind nur die IDs
+             * der anwesenden Tiere, nicht deren tägliche GV-Werte.
+             */
+            $checksum = $this->createChecksum(
+                array_keys($activeUnits)
+            );
 
-foreach ($data['singleGvs'] as $gv) {
-$key = (string) $gv;
-$groupedGvs[$key] = ($groupedGvs[$key] ?? 0) + 1;
-}
+            if (
+                $currentPeriod !== null &&
+                $currentPeriod['checksum'] === $checksum
+            ) {
+                $currentPeriod['endDate'] = $dayString;
+                continue;
+            }
 
-$details = [];
+            if ($currentPeriod !== null) {
+                $total++;
 
-foreach ($groupedGvs as $gv => $count) {
-$details[] = $count . 'x ' . $gv . ' GV';
-}
+                if (
+                    $total >= $firstPeriod &&
+                    $total <= $lastPeriod
+                ) {
+                    $periods[] = $this->createPeriod(
+                        $currentPeriod
+                    );
+                }
+            }
 
-return new AnalysisPeriod(
-startDate: $data['startDate'],
-endDate: $data['endDate'],
-duration: $duration,
-unitCount: $data['unitCount'],
-sumGv: round($data['sumGv'], 1),
-gvDays: round($data['sumGv'] * $duration, 1),
-detailUnitCount: implode('; ', $details),
-unitTags: $data['unitTags']
-);
-}
+            $currentPeriod = [
+                'startDate' => $dayString,
+                'endDate' => $dayString,
+                'unitCount' => $unitCount,
+                'sumGv' => $sumGv,
+                'singleGvs' => $singleGvs,
+                'unitTags' => $unitTags,
+                'checksum' => $checksum,
+            ];
+        }
+
+        if ($currentPeriod !== null) {
+            $total++;
+
+            if (
+                $total >= $firstPeriod &&
+                $total <= $lastPeriod
+            ) {
+                $periods[] = $this->createPeriod(
+                    $currentPeriod
+                );
+            }
+        }
+
+        return [
+            'periods' => $periods,
+            'total' => $total,
+        ];
+    }
+
+    /**
+     * Erstellt den Vergleichsschlüssel anhand der Tier-IDs.
+     */
+    private function createChecksum(array $unitIds): string
+    {
+        return implode(',', $unitIds);
+    }
+
+    /**
+     * Wandelt eine Tagesgruppe in eine Auswertungsperiode um.
+     */
+    private function createPeriod(array $data): AnalysisPeriod
+    {
+        $start = new DateTimeImmutable($data['startDate']);
+        $end = new DateTimeImmutable($data['endDate']);
+
+        // Beide Tage werden mitgezählt.
+        $duration = (int) $start->diff($end)->days + 1;
+
+        $groupedGvs = [];
+
+        foreach ($data['singleGvs'] as $gv) {
+            $key = (string) $gv;
+
+            $groupedGvs[$key] =
+                ($groupedGvs[$key] ?? 0) + 1;
+        }
+
+        $details = [];
+
+        foreach ($groupedGvs as $gv => $count) {
+            $details[] = $count . 'x ' . $gv . ' GV';
+        }
+
+        return new AnalysisPeriod(
+            startDate: $data['startDate'],
+            endDate: $data['endDate'],
+            duration: $duration,
+            unitCount: $data['unitCount'],
+            sumGv: round($data['sumGv'], 1),
+            gvDays: round(
+                $data['sumGv'] * $duration,
+                1
+            ),
+            detailUnitCount: implode('; ', $details),
+            unitTags: $data['unitTags']
+        );
+    }
 }

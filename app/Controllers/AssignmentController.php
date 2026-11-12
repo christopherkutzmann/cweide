@@ -23,7 +23,101 @@ class AssignmentController
 
     public function index(): void
     {
-        $assignments = $this->assignments->findAllWithDetails();
+        // Tierfilter
+        $unitIdValue = $_GET['unitId'] ?? '';
+
+        $unitId = null;
+
+        if ($unitIdValue !== '') {
+            $unitId = filter_var($unitIdValue, FILTER_VALIDATE_INT);
+
+            if (
+                $unitId === false ||
+                $unitId <= 0 ||
+                $this->units->findById($unitId) === null
+            ) {
+                http_response_code(404);
+                echo 'Tier nicht gefunden.';
+                return;
+            }
+        }
+
+        // Suchbegriff
+        $search = trim($_GET['search'] ?? '');
+
+        // Sortierung
+        $sortBy = $_GET['sort'] ?? 'startDate';
+
+        $allowedSortColumns = [
+            'field',
+            'unit',
+            'description',
+            'startDate',
+            'endDate',
+            'creationDate',
+        ];
+
+        if (!in_array($sortBy, $allowedSortColumns, true)) {
+            $sortBy = 'startDate';
+        }
+
+        $sortDirection = strtolower($_GET['direction'] ?? 'asc');
+
+        if (!in_array($sortDirection, ['asc', 'desc'], true)) {
+            $sortDirection = 'asc';
+        }
+
+        // Seitengröße
+        $perPage = filter_var(
+            $_GET['perPage'] ?? 25,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!in_array($perPage, [25, 50, 100], true)) {
+            $perPage = 25;
+        }
+
+        // Aktuelle Seite
+        $page = filter_var(
+            $_GET['page'] ?? 1,
+            FILTER_VALIDATE_INT
+        );
+
+        if ($page === false || $page === null || $page < 1) {
+            $page = 1;
+        }
+
+        // Daten laden
+        $result = $this->assignments->findPageWithDetails(
+            unitId: $unitId,
+            search: $search,
+            sortBy: $sortBy,
+            sortDirection: $sortDirection,
+            page: $page,
+            perPage: $perPage
+        );
+
+        $assignments = $result['assignments'];
+        $total = $result['total'];
+
+        // Seiten berechnen
+        $totalPages = max(1, (int) ceil($total / $perPage));
+
+        // Falls die angeforderte Seite nicht mehr existiert
+        if ($page > $totalPages) {
+            $page = $totalPages;
+
+            $result = $this->assignments->findPageWithDetails(
+                unitId: $unitId,
+                search: $search,
+                sortBy: $sortBy,
+                sortDirection: $sortDirection,
+                page: $page,
+                perPage: $perPage
+            );
+
+            $assignments = $result['assignments'];
+        }
 
         require __DIR__ . '/../Views/Assignment/index.php';
     }
@@ -158,7 +252,7 @@ class AssignmentController
         $fields = $this->fields->findActive();
         $units = $this->units->findAll();
 
-        require __DIR__ . '/../Views/Assignment/edit.php';    
+        require __DIR__ . '/../Views/Assignment/edit.php';
     }
 
     public function update(): void

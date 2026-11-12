@@ -19,61 +19,134 @@ function kindName(int $kind): string
     };
 }
 
+function formatDate(?string $date): string
+{
+    if ($date === null || $date === '') {
+        return '–';
+    }
+
+    $timestamp = strtotime($date);
+
+    return $timestamp !== false
+        ? date('d.m.Y', $timestamp)
+        : e($date);
+}
+
 ob_start();
 ?>
 
-<h1>Tierdetails</h1>
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Tierdetails</h1>
+        <p class="text-muted mb-0">
+            Informationen zum Tier
+        </p>
+    </div>
 
-<table>
-    <tbody>
-        <tr>
-            <th>Ohrmarkennummer</th>
-            <td><?= e($unit->tag) ?></td>
-        </tr>
-        <tr>
-            <th>Viehart</th>
-            <td><?= kindName($unit->kind) ?></td>
-        </tr>
-        <tr>
-            <th>Name/Beschreibung</th>
-            <td><?= e($unit->description) ?></td>
-        </tr>
-        <tr>
-            <th>Geburtsdatum</th>
-            <td><?= e($unit->birthDate) ?></td>
-        </tr>
-        <tr>
-            <th>Erstellungsdatum</th>
-            <td><?= e($unit->creationDate) ?></td>
-        </tr>
-        <tr>
-            <th>Großvieheinheiten</th>
-            <td><?= number_format($currentGv, 1, ',', '.') ?> GV</td>
-        </tr>
-    </tbody>
-</table>
+    <a href="/unit" class="btn btn-outline-primary">
+        Zurück zum Tierbestand
+    </a>
+</div>
 
-<p>
-    <a href="/unit/edit?id=<?= (int) $unit->id ?>">Tier bearbeiten</a>
-</p>
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Tierinformationen</h2>
+    </div>
 
-<p>
-    <a href="/unit">Zurück zum Tierbestand</a>
-</p>
+    <div class="card-body">
+        <div class="row g-4">
 
-<form
-    action="/unit/delete"
-    method="post"
-    onsubmit="return confirm('Möchtest du dieses Tier wirklich löschen? Alle zugehörigen Beweidungen werden ebenfalls gelöscht.');"
->
-    <input
-        type="hidden"
-        name="_csrf_token"
-        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
-    >
-    <input type="hidden" name="id" value="<?= (int) $unit->id ?>">
-    <button type="submit">Tier löschen</button>
-</form>
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Ohrmarkennummer</div>
+                <div class="fw-semibold">
+                    <?= e($unit->tag) ?>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Viehart</div>
+                <div class="fw-semibold">
+                    <?= e(kindName((int) $unit->kind)) ?>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Name / Beschreibung</div>
+                <div class="fw-semibold">
+                    <?= e($unit->description) ?: '–' ?>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Geburtsdatum</div>
+                <div class="fw-semibold">
+                    <?= formatDate($unit->birthDate) ?>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Erstellungsdatum</div>
+                <div class="fw-semibold">
+                    <?= formatDate($unit->creationDate) ?>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="text-muted small mb-1">Großvieheinheiten</div>
+                <div class="fw-semibold">
+                    <?= number_format($currentGv, 1, ',', '.') ?> GV
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Aktionen</h2>
+    </div>
+
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+
+            <a
+                href="/unit/edit?id=<?= (int) $unit->id ?>"
+                class="btn btn-primary"
+            >
+                Tier bearbeiten
+            </a>
+
+            <form
+                action="/unit/delete"
+                method="post"
+                onsubmit="return confirm('Möchtest du dieses Tier wirklich löschen? Alle zugehörigen Beweidungen werden ebenfalls gelöscht.');"
+                class="m-0"
+            >
+                <input
+                    type="hidden"
+                    name="_csrf_token"
+                    value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+                >
+
+                <input
+                    type="hidden"
+                    name="id"
+                    value="<?= (int) $unit->id ?>"
+                >
+
+                <button type="submit" class="btn btn-outline-danger">
+                    Tier löschen
+                </button>
+            </form>
+
+            <a href="/unit" class="btn btn-outline-secondary">
+                Zurück zum Tierbestand
+            </a>
+
+        </div>
+    </div>
+</div>
 
 <?php
 $content = ob_get_clean();

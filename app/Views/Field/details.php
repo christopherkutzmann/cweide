@@ -9,110 +9,279 @@ function e(?string $value): string
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+function formatDate(?string $date): string
+{
+    if ($date === null || $date === '') {
+        return '–';
+    }
+
+    return date('d.m.Y', strtotime($date));
+}
+
 ob_start();
+
 ?>
 
-<h1>Weide <?= e($field->number) ?></h1>
+<div class="container-fluid px-3 px-xl-0">
 
-<dl>
-    <dt>Nummer</dt>
-    <dd><?= e($field->number) ?></dd>
+    <!-- Kopfbereich -->
 
-    <dt>Beschreibung</dt>
-    <dd><?= e($field->description) ?></dd>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
-    <dt>Fläche</dt>
-    <dd><?= number_format($field->area, 2, ',', '.') ?> ha</dd>
+        <div>
 
-    <dt>Erstellt am</dt>
-    <dd>
-        <?= $field->creationDate !== null
-            ? e(date('d.m.Y', strtotime($field->creationDate)))
-            : '–' ?>
-    </dd>
+            <h1 class="mb-1">
+                Weide <?= e($field->number) ?>
+            </h1>
 
-    <dt>Archiviert am</dt>
-    <dd>
-        <?= $field->archivedDate !== null
-            ? e(date('d.m.Y', strtotime($field->archivedDate)))
-            : '–' ?>
-    </dd>
-</dl>
+            <p class="text-muted mb-0">
+                Details und Verwaltung der Weidefläche
+            </p>
 
-<p>
-    <a href="/field">Zurück zur Weidenübersicht</a>
-</p>
+        </div>
 
-<p>
-    <a href="/field/edit?id=<?= (int) $field->id ?>">
-        Weide bearbeiten
-    </a>
-</p>
-
-<?php if ($field->archivedDate === null): ?>
-
-    <form method="POST" action="/field/archive">
-        <input
-            type="hidden"
-            name="_csrf_token"
-            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
+        <a
+            href="/field"
+            class="btn btn-outline-primary"
         >
+            <span class="me-1">←</span>
+            Weidenübersicht
+        </a>
 
-        <input type="hidden" name="id" value="<?= (int) $field->id ?>">
+    </div>
 
-        <button type="submit">
-            Weide archivieren
-        </button>
-    </form>
 
-<?php else: ?>
+    <!-- Weidedaten -->
 
-    <p>
-        Archiviert am: <?= e($field->archivedDate) ?>
-    </p>
+    <div class="card mb-4">
 
-    <form method="POST" action="/field/unarchive">
-        <input
-            type="hidden"
-            name="_csrf_token"
-            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
-        >
-        
-        <input type="hidden" name="id" value="<?= (int) $field->id ?>">
+        <div class="card-header py-3">
 
-        <button type="submit">
-            Weide reaktivieren
-        </button>
-    </form>
+            <strong>Weideinformationen</strong>
 
-<?php endif; ?>
+        </div>
 
-<?php if ($field->archivedDate !== null): ?>
 
-    <hr>
+        <div class="card-body p-0">
 
-    <form
-        method="POST"
-        action="/field/delete"
-        onsubmit="return confirm('Soll diese Weide wirklich endgültig gelöscht werden? Alle zugehörigen Belegungen werden ebenfalls gelöscht!');"
-    >
-        <input
-            type="hidden"
-            name="_csrf_token"
-            value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
-        >
+            <div class="row g-0">
 
-        <input type="hidden" name="id" value="<?= (int) $field->id ?>">
+                <div class="col-md-6 p-3 p-md-4 border-bottom border-end-md">
 
-        <button type="submit">
-            Weide endgültig löschen
-        </button>
-    </form>
+                    <div class="text-muted small mb-1">
+                        Nummer
+                    </div>
 
-<?php endif; ?>
+                    <div class="fs-5 fw-semibold">
+                        <?= e($field->number) ?>
+                    </div>
+
+                </div>
+
+
+                <div class="col-md-6 p-3 p-md-4 border-bottom">
+
+                    <div class="text-muted small mb-1">
+                        Fläche
+                    </div>
+
+                    <div class="fs-5 fw-semibold">
+                        <?= number_format($field->area, 2, ',', '.') ?> ha
+                    </div>
+
+                </div>
+
+
+                <div class="col-md-6 p-3 p-md-4 border-bottom border-end-md">
+
+                    <div class="text-muted small mb-1">
+                        Beschreibung
+                    </div>
+
+                    <div class="fw-medium">
+                        <?= $field->description !== null && $field->description !== ''
+                            ? e($field->description)
+                            : '–' ?>
+                    </div>
+
+                </div>
+
+
+                <div class="col-md-6 p-3 p-md-4 border-bottom">
+
+                    <div class="text-muted small mb-1">
+                        Erstellt am
+                    </div>
+
+                    <div class="fw-medium">
+                        <?= e(formatDate($field->creationDate)) ?>
+                    </div>
+
+                </div>
+
+
+                <div class="col-md-6 p-3 p-md-4">
+
+                    <div class="text-muted small mb-1">
+                        Archiviert am
+                    </div>
+
+                    <div class="fw-medium">
+
+                        <?php if ($field->archivedDate !== null): ?>
+
+                            <span class="badge bg-secondary">
+                                <?= e(formatDate($field->archivedDate)) ?>
+                            </span>
+
+                        <?php else: ?>
+
+                            <span class="badge bg-success">
+                                Nicht archiviert
+                            </span>
+
+                        <?php endif; ?>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- Aktionen -->
+
+    <div class="card">
+
+        <div class="card-header py-3">
+
+            <strong>Aktionen</strong>
+
+        </div>
+
+
+        <div class="card-body">
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <a
+                    href="/field/edit?id=<?= (int) $field->id ?>"
+                    class="btn btn-primary"
+                >
+                    Weide bearbeiten
+                </a>
+
+
+                <?php if ($field->archivedDate === null): ?>
+
+                    <form method="POST" action="/field/archive">
+
+                        <input
+                            type="hidden"
+                            name="_csrf_token"
+                            value="<?= e($csrfToken) ?>"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="id"
+                            value="<?= (int) $field->id ?>"
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn btn-outline-secondary"
+                            onclick="return confirm('Soll diese Weide archiviert werden?');"
+                        >
+                            Weide archivieren
+                        </button>
+
+                    </form>
+
+                <?php else: ?>
+
+                    <form method="POST" action="/field/unarchive">
+
+                        <input
+                            type="hidden"
+                            name="_csrf_token"
+                            value="<?= e($csrfToken) ?>"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="id"
+                            value="<?= (int) $field->id ?>"
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn btn-success"
+                        >
+                            Weide reaktivieren
+                        </button>
+
+                    </form>
+
+
+                    <form
+                        method="POST"
+                        action="/field/delete"
+                        onsubmit="return confirm('Soll diese Weide wirklich endgültig gelöscht werden? Alle zugehörigen Belegungen werden ebenfalls gelöscht!');"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="_csrf_token"
+                            value="<?= e($csrfToken) ?>"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="id"
+                            value="<?= (int) $field->id ?>"
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn btn-outline-danger"
+                        >
+                            Weide endgültig löschen
+                        </button>
+
+                    </form>
+
+                <?php endif; ?>
+
+            </div>
+
+
+            <?php if ($field->archivedDate !== null): ?>
+
+                <div class="alert alert-info mt-4 mb-0">
+
+                    Diese Weide ist archiviert und wird nicht mehr
+                    in der regulären Weidenübersicht angezeigt.
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+    </div>
+
+</div>
+
 
 <?php
+
 $content = ob_get_clean();
+
 $pageTitle = 'Weide ' . $field->number;
 
 require __DIR__ . '/../Layouts/main.php';

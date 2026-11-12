@@ -20,49 +20,299 @@ function kindName(int $kind): string
 ob_start();
 ?>
 
-<h1>Tierbestand</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <h1 class="mb-0">Tierbestand</h1>
 
-<p>
-    <a href="/unit/create">Neues Tier erstellen</a>
-</p>
+    <a href="/unit/create" class="btn btn-primary">
+        <i class="bi bi-plus-lg"></i>
+        Neues Tier hinzufügen
+    </a>
+</div>
 
-<table>
-    <thead>
-        <tr>
-            <th>Ohrmarkennummer</th>
-            <th>Viehart</th>
-            <th>Name/Beschreibung</th>
-            <th>Geburtsdatum</th>
-            <th>Erstellungsdatum</th>
-            <th>GV</th>
-            <th>Aktion</th>
-        </tr>
-    </thead>
+<div class="row g-3 align-items-end mb-3">
+    <div class="col-12 col-md-6 col-lg-4">
+        <label for="unitSearch" class="form-label">
+            Tiere suchen
+        </label>
 
-    <tbody>
-        <?php foreach ($units as $unit): ?>
+        <div class="input-group">
+            <input
+                type="search"
+                id="unitSearch"
+                class="form-control"
+                placeholder="Ohrmarkennummer, Viehart oder Beschreibung ..."
+                autocomplete="off"
+            >
+        </div>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle mb-0" id="unitTable">
+        <thead class="table-light">
             <tr>
-                <td>
-                    <a href="/unit/details?id=<?= (int) $unit->id ?>">
-                        <?= e($unit->tag) ?>
-                    </a>
-                </td>
-                <td><?= kindName($unit->kind) ?></td>
-                <td><?= e($unit->description) ?></td>
-                <td><?= e($unit->birthDate) ?></td>
-                <td><?= e($unit->creationDate) ?></td>
-                <td>
-                    <?= number_format($currentGvByUnit[$unit->id], 1, ',', '.') ?>
-                </td>
-                <td>
-                    <a href="/unit/details?id=<?= (int) $unit->id ?>">
-                        Details
-                    </a>
-                </td>
+                <th class="text-nowrap">
+                    <button
+                        type="button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        data-column="0"
+                        data-type="text"
+                    >
+                        Ohrmarkennummer <span class="sort-arrow"></span>
+                    </button>
+                </th>
+
+                <th>
+                    <button
+                        type="button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        data-column="1"
+                        data-type="text"
+                    >
+                        Viehart <span class="sort-arrow"></span>
+                    </button>
+                </th>
+
+                <th>
+                    <button
+                        type="button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        data-column="2"
+                        data-type="text"
+                    >
+                        Name/Beschreibung <span class="sort-arrow"></span>
+                    </button>
+                </th>
+
+                <th class="text-nowrap">
+                    <button
+                        type="button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        data-column="3"
+                        data-type="date"
+                    >
+                        Geburtsdatum <span class="sort-arrow"></span>
+                    </button>
+                </th>
+
+                <th class="text-nowrap">
+                    <button
+                        type="button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        data-column="4"
+                        data-type="date"
+                    >
+                        Erstellungsdatum <span class="sort-arrow"></span>
+                    </button>
+                </th>
+
+                <th class="text-end">
+                    <button
+                        type="button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        data-column="5"
+                        data-type="number"
+                    >
+                        GV <span class="sort-arrow"></span>
+                    </button>
+                </th>
+
+                <th class="text-end text-nowrap">
+                    Aktionen
+                </th>
             </tr>
-        <?php endforeach; ?>
-    </tbody>
-</table>
+        </thead>
+
+        <tbody>
+            <?php foreach ($units as $unit): ?>
+                <?php
+                    $gv = (float) ($currentGvByUnit[$unit->id] ?? 0);
+                ?>
+
+                <tr>
+                    <td class="text-nowrap" data-sort="<?= e($unit->tag) ?>">
+                        <a
+                            href="/unit/details?id=<?= (int) $unit->id ?>"
+                            class="text-decoration-none"
+                        >
+                            <?= e($unit->tag) ?>
+                        </a>
+                    </td>
+
+                    <td data-sort="<?= e(kindName($unit->kind)) ?>">
+                        <?= e(kindName($unit->kind)) ?>
+                    </td>
+
+                    <td data-sort="<?= e($unit->description) ?>">
+                        <?= e($unit->description) ?>
+                    </td>
+
+                    <td class="text-nowrap" data-sort="<?= e($unit->birthDate) ?>">
+                        <?= e($unit->birthDate) ?>
+                    </td>
+
+                    <td class="text-nowrap" data-sort="<?= e($unit->creationDate) ?>">
+                        <?= e($unit->creationDate) ?>
+                    </td>
+
+                    <td
+                        class="text-end"
+                        data-sort="<?= $gv ?>"
+                    >
+                        <?= number_format($gv, 1, ',', '.') ?>
+                    </td>
+
+                    <td class="text-end text-nowrap">
+                        <a
+                            href="/assignment?unitId=<?= (int) $unit->id ?>"
+                            class="btn btn-sm btn-outline-primary"
+                            title="Beweidungen"
+                        >
+                            <i class="bi bi-tree">Beweidungen</i>
+                        </a>
+
+                        <a
+                            href="/unit/details?id=<?= (int) $unit->id ?>"
+                            class="btn btn-sm btn-outline-secondary"
+                            title="Details"
+                        >
+                            <i class="bi bi-info-circle">Details</i>
+                        </a>
+
+                        <a
+                            href="/unit/edit?id=<?= (int) $unit->id ?>"
+                            class="btn btn-sm btn-outline-secondary"
+                            title="Bearbeiten"
+                        >
+                            <i class="bi bi-pencil">Bearbeiten</i>
+                        </a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+
+            <?php if (count($units) === 0): ?>
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        Keine Tiere vorhanden.
+                    </td>
+                </tr>
+            <?php endif; ?>
+        </tbody>
+    </table>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+    <div class="text-muted small" id="unitResultCount">
+        <?= count($units) ?> Tiere
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    const table = document.getElementById('unitTable');
+    const tbody = table.querySelector('tbody');
+    const searchInput = document.getElementById('unitSearch');
+    const clearButton = document.getElementById('clearUnitSearch');
+    const resultCount = document.getElementById('unitResultCount');
+
+    const dataRows = Array.from(tbody.querySelectorAll('tr'))
+        .filter(row => row.cells.length === 7);
+
+    // Suche und Filter
+    const filterRows = () => {
+        const search = searchInput.value
+            .toLocaleLowerCase('de')
+            .trim();
+
+        let visibleCount = 0;
+
+        dataRows.forEach(row => {
+            const text = Array.from(row.cells)
+                .slice(0, 6)
+                .map(cell => cell.textContent)
+                .join(' ')
+                .toLocaleLowerCase('de');
+
+            const visible = text.includes(search);
+
+            row.style.display = visible ? '' : 'none';
+
+            if (visible) {
+                visibleCount++;
+            }
+        });
+
+        resultCount.textContent = search === ''
+            ? `${dataRows.length} Tiere`
+            : `${visibleCount} von ${dataRows.length} Tieren`;
+    };
+
+    searchInput.addEventListener('input', filterRows);
+
+    clearButton.addEventListener('click', () => {
+        searchInput.value = '';
+        filterRows();
+        searchInput.focus();
+    });
+
+    // Sortierung
+    table.querySelectorAll('.sort-button').forEach(button => {
+
+        button.addEventListener('click', () => {
+
+            const column = Number(button.dataset.column);
+            const type = button.dataset.type;
+
+            const currentDirection = button.dataset.direction || 'none';
+            const direction = currentDirection === 'asc' ? 'desc' : 'asc';
+
+            dataRows.sort((a, b) => {
+
+                const cellA = a.cells[column];
+                const cellB = b.cells[column];
+
+                const valueA = cellA.dataset.sort ?? cellA.textContent.trim();
+                const valueB = cellB.dataset.sort ?? cellB.textContent.trim();
+
+                // Leere Werte bleiben immer am Ende.
+                if (valueA === '' && valueB !== '') return 1;
+                if (valueB === '' && valueA !== '') return -1;
+                if (valueA === '' && valueB === '') return 0;
+
+                let result = 0;
+
+                if (type === 'number') {
+                    result = Number(valueA) - Number(valueB);
+                } else {
+                    result = valueA.localeCompare(valueB, 'de', {
+                        numeric: true,
+                        sensitivity: 'base'
+                    });
+                }
+
+                return direction === 'asc' ? result : -result;
+            });
+
+            dataRows.forEach(row => tbody.appendChild(row));
+
+            // Andere Sortierpfeile zurücksetzen.
+            table.querySelectorAll('.sort-button').forEach(otherButton => {
+                otherButton.dataset.direction = 'none';
+                otherButton.querySelector('.sort-arrow').textContent = '';
+            });
+
+            button.dataset.direction = direction;
+            button.querySelector('.sort-arrow').textContent =
+                direction === 'asc' ? ' ▲' : ' ▼';
+
+            filterRows();
+        });
+
+    });
+
+});
+</script>
 
 <?php
 $content = ob_get_clean();
