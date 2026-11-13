@@ -86,7 +86,7 @@ ob_start();
                     </div>
 
                     <div class="fs-5 fw-semibold">
-                        <?= number_format($field->area, 2, ',', '.') ?> ha
+                        <?= number_format($field->area, 0, ',', '.') ?> m²
                     </div>
 
                 </div>

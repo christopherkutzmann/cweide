@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Database;
+use App\Core\MigrationRunner;
 use RuntimeException;
 use SQLite3;
+use Throwable;
 
 class DatabaseController
 {
@@ -13,7 +16,7 @@ class DatabaseController
     {
         $backupDirectory = __DIR__ . '/../../storage/backups';
 
-        $backups = glob($backupDirectory . '/CWeide-????-??-??.db') ?: [];
+        $backups = glob($backupDirectory . '/CWeide-*.db') ?: [];
 
         rsort($backups, SORT_STRING);
 
@@ -24,7 +27,69 @@ class DatabaseController
             $backups
         );
 
+        $runner = new MigrationRunner(Database::connect());
+
+        $migrations = $runner->status();
+
+        $pendingMigrationCount = count(
+            array_filter(
+                $migrations,
+                static fn(array $migration): bool => !$migration['applied']
+            )
+        );
+
+        $migrationMessage = $_SESSION['database_message'] ?? null;
+        $migrationMessageType = $_SESSION['database_message_type'] ?? 'info';
+
+        unset(
+            $_SESSION['database_message'],
+            $_SESSION['database_message_type']
+        );
+
         require __DIR__ . '/../Views/Database/index.php';
+    }
+
+    /**
+     * Führt alle ausstehenden Migrationen aus.
+     */
+    public function migrate(): void
+    {
+        try {
+            $runner = new MigrationRunner(Database::connect());
+
+            $pendingMigrations = array_filter(
+                $runner->status(),
+                static fn(array $migration): bool => !$migration['applied']
+            );
+
+            if ($pendingMigrations === []) {
+                $this->setMigrationMessage(
+                    'Es sind keine ausstehenden Migrationen vorhanden.',
+                    'info'
+                );
+
+                $this->redirectToDatabase();
+            }
+
+            $backupFilename = $this->createMigrationBackup();
+
+            $applied = $runner->applyPending();
+
+            $this->setMigrationMessage(
+                count($applied)
+                . ' Migration(en) erfolgreich ausgeführt. '
+                . 'Sicherung erstellt: '
+                . $backupFilename,
+                'success'
+            );
+        } catch (Throwable $exception) {
+            $this->setMigrationMessage(
+                'Migration fehlgeschlagen: ' . $exception->getMessage(),
+                'danger'
+            );
+        }
+
+        $this->redirectToDatabase();
     }
 
     public function download(): void
@@ -42,7 +107,7 @@ class DatabaseController
         }
 
         if (!preg_match(
-            '/^CWeide-\d{4}-\d{2}-\d{2}\.db$/',
+            '/^CWeide-\d{4}-\d{2}-\d{2}(?:_\d{2}-\d{2}-\d{2}(?:-\d+)?)?\.db$/',
             $selection
         )) {
             http_response_code(400);
@@ -133,12 +198,109 @@ class DatabaseController
         $this->sendFile($path, $filename);
     }
 
+    /**
+     * Erstellt eine vollständige Sicherung vor der Migration.
+     */
+    private function createMigrationBackup(): string
+    {
+        $config = require __DIR__ . '/../../config/config.php';
+
+        $databasePath = $config['database']['path'];
+
+        if (!is_file($databasePath)) {
+            throw new RuntimeException(
+                'Die aktuelle Datenbank wurde nicht gefunden.'
+            );
+        }
+
+        $backupDirectory = __DIR__ . '/../../storage/backups';
+
+        if (
+            !is_dir($backupDirectory)
+            && !mkdir($backupDirectory, 0750, true)
+            && !is_dir($backupDirectory)
+        ) {
+            throw new RuntimeException(
+                'Backup-Verzeichnis konnte nicht erstellt werden.'
+            );
+        }
+
+        $baseFilename = 'CWeide-' . date('Y-m-d_H-i-s');
+        $filename = $baseFilename . '.db';
+        $counter = 1;
+
+        while (is_file($backupDirectory . '/' . $filename)) {
+            $filename = $baseFilename . '-' . $counter . '.db';
+            $counter++;
+        }
+
+        $backupPath = $backupDirectory . '/' . $filename;
+
+        $source = null;
+        $destination = null;
+
+        try {
+            $source = new SQLite3(
+                $databasePath,
+                SQLITE3_OPEN_READONLY
+            );
+
+            $destination = new SQLite3(
+                $backupPath,
+                SQLITE3_OPEN_READWRITE | SQLITE3_OPEN_CREATE
+            );
+
+            if (!$source->backup($destination)) {
+                throw new RuntimeException(
+                    'Die Datenbank-Sicherung konnte nicht erstellt werden.'
+                );
+            }
+        } catch (Throwable $exception) {
+            if (is_file($backupPath)) {
+                unlink($backupPath);
+            }
+
+            throw new RuntimeException(
+                'Backup vor der Migration fehlgeschlagen: '
+                . $exception->getMessage(),
+                0,
+                $exception
+            );
+        } finally {
+            if ($source !== null) {
+                $source->close();
+            }
+
+            if ($destination !== null) {
+                $destination->close();
+            }
+        }
+
+        return $filename;
+    }
+
+    private function setMigrationMessage(
+        string $message,
+        string $type
+    ): void {
+        $_SESSION['database_message'] = $message;
+        $_SESSION['database_message_type'] = $type;
+    }
+
+    private function redirectToDatabase(): void
+    {
+        header('Location: /database');
+        exit;
+    }
+
     private function sendFile(string $path, string $filename): void
     {
         header('Content-Type: application/octet-stream');
+
         header(
             'Content-Disposition: attachment; filename="' . $filename . '"'
         );
+
         header('Content-Length: ' . filesize($path));
         header('Cache-Control: no-store');
 

@@ -51,7 +51,7 @@ ob_start();
 
             <div class="mb-3">
                 <label for="area" class="form-label">
-                    Fläche (ha)
+                    Fläche in m²
                 </label>
 
                 <input

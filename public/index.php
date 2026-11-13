@@ -204,6 +204,7 @@ $router->post('/logout', function (): void {
     $controller->logout();
 });
 
+// Datenbankverwaltung
 $router->get('/database', function (): void {
     $controller = new DatabaseController();
     $controller->index();
@@ -212,6 +213,12 @@ $router->get('/database', function (): void {
 $router->get('/database/download', function (): void {
     $controller = new DatabaseController();
     $controller->download();
+});
+
+// Ausstehende Datenbankmigrationen ausführen
+$router->post('/database/migrate', function (): void {
+    $controller = new DatabaseController();
+    $controller->migrate();
 });
 
 // Zugriffsschutz
@@ -226,7 +233,7 @@ if (!in_array($path, $publicRoutes, true) && !Auth::check()) {
     exit;
 }
 
-// Csrf-Schutz
+// CSRF-Schutz
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrfToken = $_POST['_csrf_token'] ?? null;
 

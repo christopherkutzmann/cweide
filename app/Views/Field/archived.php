@@ -106,7 +106,7 @@ ob_start();
 
 
                                 <td class="text-end text-nowrap">
-                                    <?= number_format($field->area, 2, ',', '.') ?>
+                                    <?= number_format($field->area, 0, ',', '.') ?>
                                 </td>
 
 
