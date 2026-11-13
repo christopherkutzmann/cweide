@@ -42,4 +42,31 @@ class Database
 
         return $pdo;
     }
+
+    public static function markDataChanged(PDO $pdo): void
+    {
+        $statement = $pdo->prepare(
+            "UPDATE AppMetadata
+            SET Value = datetime('now', 'localtime')
+            WHERE Key = 'last_data_change'"
+        );
+
+        $statement->execute();
+    }
+
+    public static function getLastDataChange(?string $path = null): ?string
+    {
+        $pdo = self::connect($path);
+
+        $statement = $pdo->query(
+            "SELECT Value
+            FROM AppMetadata
+            WHERE Key = 'last_data_change'
+            LIMIT 1"
+        );
+
+        $value = $statement->fetchColumn();
+
+        return $value !== false ? (string) $value : null;
+    }
 }

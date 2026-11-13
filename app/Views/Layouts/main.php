@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $pageTitle = $pageTitle ?? 'CWeide';
 $content = $content ?? '';
+$lastDataChange = \App\Core\Database::getLastDataChange();
 
 ?>
 
@@ -517,7 +518,22 @@ $content = $content ?? '';
         <div class="container">
 
             <small>
-                &copy; <?= date('Y') ?> – cweide
+                &copy; <?= date('Y') ?> – cweide | version 3.0 | Entwicklungsstand November 2026 | Letzte Datenänderung 
+
+                <?php if ($lastDataChange !== null): ?>
+
+                    <?= htmlspecialchars(
+                        'am ' . (new \DateTimeImmutable($lastDataChange))->format('d.m.Y') . 
+                        ' um ' . (new \DateTimeImmutable($lastDataChange))->format('H:i') . ' Uhr',
+                        ENT_QUOTES,
+                        'UTF-8'
+                    ) ?>
+
+                <?php else: ?>
+
+                    ist unbekannt
+
+                <?php endif; ?>
             </small>
 
         </div>

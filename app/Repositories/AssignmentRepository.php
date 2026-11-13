@@ -196,6 +196,8 @@ class AssignmentRepository
             'endDate' => $assignment->endDate,
         ]);
 
+        Database::markDataChanged($this->db);
+
         return (int) $this->db->lastInsertId();
     }
 
@@ -255,9 +257,14 @@ class AssignmentRepository
                 ]);
             }
 
+            Database::markDataChanged($this->db);
+
             $this->db->commit();
         } catch (\Throwable $exception) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
             throw $exception;
         }
     }
@@ -319,6 +326,10 @@ class AssignmentRepository
             'endDate' => $endDate,
             'description' => $description,
         ]);
+
+        if ($statement->rowCount() > 0) {
+            Database::markDataChanged($this->db);
+        }
     }
 
     /**
@@ -331,6 +342,10 @@ class AssignmentRepository
         );
 
         $statement->execute(['id' => $id]);
+
+        if ($statement->rowCount() > 0) {
+            Database::markDataChanged($this->db);
+        }
     }
 
     /**

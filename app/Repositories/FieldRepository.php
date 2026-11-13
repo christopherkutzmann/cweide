@@ -102,6 +102,8 @@ class FieldRepository
             'archivedDate' => $field->archivedDate,
         ]);
 
+        Database::markDataChanged($this->db);
+
         return (int) $this->db->lastInsertId();
     }
 
@@ -123,6 +125,10 @@ class FieldRepository
             'area' => $field->area,
             'archivedDate' => $field->archivedDate,
         ]);
+
+        if ($statement->rowCount() > 0) {
+            Database::markDataChanged($this->db);
+        }
     }
 
     public function setArchivedDate(int $id, ?string $archivedDate): void
@@ -137,6 +143,10 @@ class FieldRepository
             'id' => $id,
             'archivedDate' => $archivedDate,
         ]);
+
+        if ($statement->rowCount() > 0) {
+            Database::markDataChanged($this->db);
+        }
     }
 
     public function delete(int $id): void
@@ -148,5 +158,9 @@ class FieldRepository
         $statement->execute([
             'id' => $id,
         ]);
+
+        if ($statement->rowCount() > 0) {
+            Database::markDataChanged($this->db);
+        }
     }
 }

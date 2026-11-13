@@ -102,6 +102,8 @@ class UnitRepository
             'creationDate' => $unit->creationDate,
         ]);
 
+        Database::markDataChanged($this->db);
+
         return (int) $this->db->lastInsertId();
     }
 
@@ -126,6 +128,10 @@ class UnitRepository
             'birthDate' => $unit->birthDate,
             'id' => $unit->id,
         ]);
+
+        if ($statement->rowCount() > 0) {
+            Database::markDataChanged($this->db);
+        }
     }
 
     /**
@@ -138,6 +144,10 @@ class UnitRepository
         );
 
         $statement->execute(['id' => $id]);
+
+        if ($statement->rowCount() > 0) {
+            Database::markDataChanged($this->db);
+        }
     }
 
     public function findAllWithCurrentField(): array
