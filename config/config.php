@@ -18,6 +18,9 @@ return [
     ],
 
     'database' => [
-        'path' => __DIR__ . '/../database/cweide.db',
+        'path' => getenv('CWEIDE_DATABASE_PATH')
+            ?: __DIR__ . '/../database/cweide.db',
+        'backup_directory' => getenv('CWEIDE_BACKUP_DIRECTORY')
+            ?: __DIR__ . '/../storage/backups',
     ],
 ];

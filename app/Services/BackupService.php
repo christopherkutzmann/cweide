@@ -17,7 +17,7 @@ class BackupService
         $config = require __DIR__ . '/../../config/config.php';
 
         $this->databasePath = $config['database']['path'];
-        $this->backupDirectory = __DIR__ . '/../../storage/backups';
+        $this->backupDirectory = $config['database']['backup_directory'];
     }
 
     /**

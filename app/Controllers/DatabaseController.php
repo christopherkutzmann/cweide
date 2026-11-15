@@ -15,7 +15,8 @@ class DatabaseController
 {
     public function index(): void
     {
-        $backupDirectory = __DIR__ . '/../../storage/backups';
+        $config = require __DIR__ . '/../../config/config.php';
+        $backupDirectory = $config['database']['backup_directory'];
 
         $backups = glob($backupDirectory . '/cweide-*.db') ?: [];
 
@@ -102,7 +103,7 @@ class DatabaseController
         }
 
         if (!preg_match(
-            '/^cweide-\d{4}-\d{2}-\d{2}(?:_migration)?(?:_\d{2}-\d{2}-\d{2})?\.db$/',
+            '/^cweide-\d{4}-\d{2}-\d{2}(?:_migration(?:_\d+)?|_\d{2}-\d{2}-\d{2})?\.db$/',
             $selection
         )) {
             http_response_code(400);
@@ -181,7 +182,8 @@ class DatabaseController
 
     private function downloadBackup(string $filename): void
     {
-        $backupDirectory = __DIR__ . '/../../storage/backups';
+        $config = require __DIR__ . '/../../config/config.php';
+        $backupDirectory = $config['database']['backup_directory'];
 
         $path = $backupDirectory . '/' . $filename;
 

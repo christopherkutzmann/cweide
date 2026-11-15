@@ -13,7 +13,7 @@ WorkingDirectory=/var/www/cweide
 
 EnvironmentFile=/etc/cweide/cweide.env
 
-ExecStart=/var/lib/cweide/php-fpm/bin/cweide-php-fpm
+ExecStart=/var/lib/cweide-runtime/php-fpm/bin/cweide-php-fpm
 
 Restart=on-failure
 RestartSec=5
@@ -23,7 +23,7 @@ NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true
 
-ReadWritePaths=/var/www/cweide/database
+ReadWritePaths=/var/lib/cweide
 ReadWritePaths=/var/www/cweide/storage
 
 [Install]

@@ -1,12 +1,14 @@
 /vendor/
+/result
 
 /.env
 /.env.*
 !/.env.example
 
-# Datenbankdateien
+# Datenbankdateien und lokale Testdaten
 /database/*
-!/database/CWeide_empty.db
+!/database/*.php
+!/database/cweide_empty.db
 !/database/migrations/
 /database/migrations/*
 !/database/migrations/*.sql
@@ -23,6 +25,6 @@
 /storage/login-attempts/*
 !/storage/login-attempts/.gitkeep
 
-# Backups
+# Alte/lokale Backups
 /storage/backups/*
 !/storage/backups/.gitkeep
