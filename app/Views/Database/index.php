@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Core\Csrf;
+
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+
+$csrfToken = Csrf::token();
 
 ob_start();
 ?>
@@ -16,6 +20,20 @@ ob_start();
         <h1 class="mb-1">Datenbank</h1>
         <br/>
 
+        <?php if ($successMessage !== null): ?>
+            <div class="alert alert-success" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                <?= e($successMessage) ?>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($errorMessage !== null): ?>
+            <div class="alert alert-danger" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                <?= e($errorMessage) ?>
+            </div>
+        <?php endif; ?>
+
         <h4 class="text-muted mb-3">Datensicherung</h4>
 
         <div class="card shadow-sm mb-4">
@@ -23,7 +41,6 @@ ob_start();
 
                 <div class="d-flex align-items-center mb-3">
                     <i class="bi bi-database fs-3 text-primary me-3"></i>
-
                     <div>
                         <h5 class="card-title mb-1">Datenbank auswählen</h5>
                         <p class="text-muted mb-0">
@@ -33,33 +50,17 @@ ob_start();
                 </div>
 
                 <form method="GET" action="/database/download">
-
                     <div class="mb-3">
                         <label for="database" class="form-label">
                             Verfügbare Datenbanken
                         </label>
 
-                        <select
-                            name="selection"
-                            id="database"
-                            class="form-select"
-                            required
-                        >
-                            <option value="current">
-                                Aktuelle Datenbank
-                            </option>
+                        <select name="selection" id="database" class="form-select" required>
+                            <option value="current">Aktuelle Datenbank</option>
 
                             <?php foreach ($backups as $backup): ?>
-                                <?php
-                                $backupLabel = preg_replace(
-                                    '/^CWeide-|\.db$/',
-                                    '',
-                                    $backup
-                                );
-                                ?>
-
                                 <option value="<?= e($backup) ?>">
-                                    Sicherung vom <?= e($backupLabel) ?>
+                                    Sicherung: <?= $backup ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -69,15 +70,12 @@ ob_start();
                         <i class="bi bi-download me-1"></i>
                         Datenbank herunterladen
                     </button>
-
                 </form>
-
             </div>
         </div>
 
         <div class="alert alert-info d-flex align-items-start" role="alert">
             <i class="bi bi-info-circle-fill me-2 mt-1"></i>
-
             <div>
                 <strong>Hinweis zur Datensicherung</strong>
                 <p class="mb-0">
@@ -104,120 +102,93 @@ ob_start();
 
                 <div class="d-flex align-items-center mb-3">
                     <i class="bi bi-arrow-repeat fs-3 text-primary me-3"></i>
-
                     <div>
-                        <h5 class="card-title mb-1">Migrationen verwalten</h5>
+                        <h5 class="card-title mb-1">Schema aktualisieren</h5>
                         <p class="text-muted mb-0">
-                            Datenbankschema auf den aktuellen Stand bringen.
+                            Verfügbare Datenbankmigrationen prüfen und ausführen.
                         </p>
                     </div>
                 </div>
 
-                <?php if ($migrationMessage !== null): ?>
-                    <div
-                        class="alert alert-<?= e($migrationMessageType) ?>"
-                        role="alert"
-                    >
-                        <?= e($migrationMessage) ?>
-                    </div>
-                <?php endif; ?>
-
-                <div class="d-flex justify-content-between mb-3">
-                    <span class="text-muted">Gefundene Migrationen</span>
-                    <strong><?= count($migrations) ?></strong>
-                </div>
-
-                <div class="d-flex justify-content-between mb-3">
-                    <span class="text-muted">Noch ausstehend</span>
-
-                    <strong>
-                        <?= $pendingMigrationCount ?>
-                    </strong>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="text-muted">Ausstehende Migrationen</span>
+                    <strong><?= (int) $pendingCount ?></strong>
                 </div>
 
                 <?php if (empty($migrations)): ?>
 
                     <p class="text-muted mb-0">
-                        Es wurden keine Migrationsdateien gefunden.
+                        Es sind keine Migrationsdateien vorhanden.
                     </p>
 
                 <?php else: ?>
 
-                    <div class="table-responsive mb-3">
-                        <table class="table table-sm align-middle mb-0">
+                    <div class="list-group list-group-flush mb-3">
 
-                            <thead>
-                                <tr>
-                                    <th>Migration</th>
-                                    <th class="text-end">Status</th>
-                                </tr>
-                            </thead>
+                        <?php foreach ($migrations as $migration): ?>
 
-                            <tbody>
-                                <?php foreach ($migrations as $migration): ?>
-                                    <tr>
-                                        <td>
-                                            <div class="small fw-semibold">
-                                                <?= e($migration['filename']) ?>
+                            <div class="list-group-item px-0">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+
+                                    <div class="text-break">
+                                        <div class="small fw-semibold">
+                                            <?= e($migration['filename']) ?>
+                                        </div>
+
+                                        <?php if ($migration['applied']): ?>
+                                            <div class="text-muted small">
+                                                Ausgeführt am
+                                                <?= e($migration['applied_at']) ?>
                                             </div>
+                                        <?php else: ?>
+                                            <div class="text-muted small">
+                                                Noch nicht ausgeführt
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
 
-                                            <?php if ($migration['applied_at'] !== null): ?>
-                                                <div class="small text-muted">
-                                                    Ausgeführt am
-                                                    <?= e(
-                                                        (new \DateTimeImmutable(
-                                                            $migration['applied_at']
-                                                        ))->format('d.m.Y H:i')
-                                                    ) ?>
-                                                </div>
-                                            <?php endif; ?>
-                                        </td>
+                                    <?php if ($migration['applied']): ?>
+                                        <span class="badge bg-success">
+                                            Ausgeführt
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="badge bg-warning text-dark">
+                                            Ausstehend
+                                        </span>
+                                    <?php endif; ?>
 
-                                        <td class="text-end">
-                                            <?php if ($migration['applied']): ?>
-                                                <span class="badge text-bg-success">
-                                                    Ausgeführt
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="badge text-bg-warning">
-                                                    Ausstehend
-                                                </span>
-                                            <?php endif; ?>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                            </tbody>
+                                </div>
+                            </div>
 
-                        </table>
+                        <?php endforeach; ?>
+
                     </div>
 
                 <?php endif; ?>
 
-                <?php if ($pendingMigrationCount > 0): ?>
+                <?php if ($pendingCount > 0): ?>
 
                     <div class="alert alert-warning small" role="alert">
-                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
-                        Vor der Ausführung wird automatisch eine Sicherung
-                        der aktuellen Datenbank erstellt.
+                        Vor der Ausführung wird automatisch eine Datenbanksicherung
+                        erstellt, sofern sich die Datenbank seit der letzten
+                        Sicherung verändert hat.
                     </div>
 
-                    <form method="POST" action="/database/migrate">
-
+                    <form
+                        method="POST"
+                        action="/database/migrate"
+                        onsubmit="return confirm('Möchtest du alle ausstehenden Datenbankmigrationen ausführen?');"
+                    >
                         <input
                             type="hidden"
                             name="_csrf_token"
-                            value="<?= e(\App\Core\Csrf::token()) ?>"
+                            value="<?= e($csrfToken) ?>"
                         >
 
-                        <button
-                            type="submit"
-                            class="btn btn-primary"
-                            onclick="return confirm('Möchtest du alle ausstehenden Migrationen jetzt ausführen?');"
-                        >
+                        <button type="submit" class="btn btn-primary">
                             <i class="bi bi-play-fill me-1"></i>
-                            Ausstehende Migrationen ausführen
+                            Migrationen ausführen
                         </button>
-
                     </form>
 
                 <?php else: ?>

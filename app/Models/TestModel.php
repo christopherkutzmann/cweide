@@ -6,6 +6,6 @@ class TestModel
 {
     public function test(): string
     {
-        return 'CWeide Autoloading funktioniert!';
+        return 'cweide Autoloading funktioniert!';
     }
 }

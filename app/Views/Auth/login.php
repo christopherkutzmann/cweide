@@ -102,7 +102,7 @@ function e(?string $value): string
             align-items: center;
             width: 100%;
             min-height: 100vh;
-            padding: 55px 6.5% 55px 0;
+            padding: 55px 8% 55px 0;
         }
 
         .login-content {

@@ -1,16 +1,28 @@
 /vendor/
-/storage/logs/*
-/storage/cache/*
+
 /.env
 /.env.*
 !/.env.example
+
+# Datenbankdateien
 /database/*
-!/database/cweide_empty.db
-/storage/login-attempts/*
-!/storage/login-attempts/.gitkeep
-/storage/cache/*
-!/storage/cache/.gitkeep
+!/database/CWeide_empty.db
+!/database/migrations/
+/database/migrations/*
+!/database/migrations/*.sql
+
+# Logs
 /storage/logs/*
 !/storage/logs/.gitkeep
+
+# Cache
+/storage/cache/*
+!/storage/cache/.gitkeep
+
+# Login-Versuche
+/storage/login-attempts/*
+!/storage/login-attempts/.gitkeep
+
+# Backups
 /storage/backups/*
 !/storage/backups/.gitkeep

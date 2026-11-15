@@ -21,12 +21,22 @@ class BackupService
     }
 
     /**
-     * Erstellt nur dann eine Sicherung, wenn sich die Datenbank
-     * gegenüber dem letzten Sicherungsstand verändert hat.
-     *
-     * @return bool True, wenn eine Sicherung erstellt oder aktualisiert wurde.
+     * Erstellt eine Sicherung, wenn sich die Datenbank verändert hat.
      */
     public function backupIfChanged(): bool
+    {
+        return $this->createBackup(false);
+    }
+
+    /**
+     * Erstellt immer eine neue Migrationssicherung.
+     */
+    public function backupBeforeMigration(): void
+    {
+        $this->createBackup(true);
+    }
+
+    private function createBackup(bool $migration): bool
     {
         if (!extension_loaded('sqlite3')) {
             throw new RuntimeException('Die SQLite3-Erweiterung ist nicht verfügbar.');
@@ -55,20 +65,15 @@ class BackupService
                 throw new RuntimeException('Die Backup-Sperre konnte nicht gesetzt werden.');
             }
 
-            return $this->performBackup();
+            return $this->performBackup($migration);
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
         }
     }
 
-    private function performBackup(): bool
+    private function performBackup(bool $migration): bool
     {
-        $today = date('Y-m-d');
-
-        $backupFile = $this->backupDirectory
-            . '/CWeide-' . $today . '.db';
-
         $temporaryFile = tempnam($this->backupDirectory, 'backup-');
 
         if ($temporaryFile === false) {
@@ -99,23 +104,32 @@ class BackupService
             $source->close();
             $source = null;
 
-            $currentChecksum = hash_file('sha256', $temporaryFile);
-
-            if ($currentChecksum === false) {
-                throw new RuntimeException('Prüfsumme der aktuellen Datenbank konnte nicht berechnet werden.');
+            if ($migration) {
+                $backupFile = $this->getMigrationBackupFilename();
+            } else {
+                $backupFile = $this->backupDirectory
+                    . '/cweide-' . date('Y-m-d') . '.db';
             }
 
-            $latestBackup = $this->findLatestBackup();
+            if (!$migration) {
+                $currentChecksum = hash_file('sha256', $temporaryFile);
 
-            if ($latestBackup !== null) {
-                $latestChecksum = hash_file('sha256', $latestBackup);
-
-                if ($latestChecksum === false) {
-                    throw new RuntimeException('Prüfsumme der letzten Sicherung konnte nicht berechnet werden.');
+                if ($currentChecksum === false) {
+                    throw new RuntimeException('Prüfsumme der aktuellen Datenbank konnte nicht berechnet werden.');
                 }
 
-                if (hash_equals($latestChecksum, $currentChecksum)) {
-                    return false;
+                $latestBackup = $this->findLatestNormalBackup();
+
+                if ($latestBackup !== null) {
+                    $latestChecksum = hash_file('sha256', $latestBackup);
+
+                    if ($latestChecksum === false) {
+                        throw new RuntimeException('Prüfsumme der letzten Sicherung konnte nicht berechnet werden.');
+                    }
+
+                    if (hash_equals($latestChecksum, $currentChecksum)) {
+                        return false;
+                    }
                 }
             }
 
@@ -141,9 +155,27 @@ class BackupService
         }
     }
 
-    private function findLatestBackup(): ?string
+    private function getMigrationBackupFilename(): string
     {
-        $files = glob($this->backupDirectory . '/CWeide-????-??-??.db') ?: [];
+        $date = date('Y-m-d');
+
+        $base = $this->backupDirectory
+            . '/cweide-' . $date . '_migration';
+
+        $filename = $base . '.db';
+        $counter = 1;
+
+        while (is_file($filename)) {
+            $filename = $base . '_' . $counter . '.db';
+            $counter++;
+        }
+
+        return $filename;
+    }
+
+    private function findLatestNormalBackup(): ?string
+    {
+        $files = glob($this->backupDirectory . '/cweide-????-??-??.db') ?: [];
 
         if ($files === []) {
             return null;
@@ -156,7 +188,7 @@ class BackupService
 
     private function removeOldBackups(): void
     {
-        $files = glob($this->backupDirectory . '/CWeide-????-??-??.db') ?: [];
+        $files = glob($this->backupDirectory . '/cweide-*.db') ?: [];
 
         rsort($files, SORT_STRING);
 

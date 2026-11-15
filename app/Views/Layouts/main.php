@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$pageTitle = $pageTitle ?? 'CWeide';
+$pageTitle = $pageTitle ?? 'cweide';
 $content = $content ?? '';
 $lastDataChange = \App\Core\Database::getLastDataChange();
 
@@ -18,7 +18,7 @@ $lastDataChange = \App\Core\Database::getLastDataChange();
 
     <meta name="theme-color" content="#315f3b">
 
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> – CWeide</title>
+    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> – cweide</title>
 
     <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
 

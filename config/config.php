@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 return [
     'app' => [
-        'name' => 'CWeide',
+        'name' => 'cweide',
         'environment' => getenv('CWEIDE_ENVIRONMENT') ?: 'production',
         'debug' => filter_var(
             getenv('CWEIDE_DEBUG') ?: 'false',

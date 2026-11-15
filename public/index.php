@@ -221,6 +221,11 @@ $router->post('/database/migrate', function (): void {
     $controller->migrate();
 });
 
+$router->get('/database', function (): void {
+    $controller = new DatabaseController();
+    $controller->index();
+});
+
 // Zugriffsschutz
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 use PDO;
+use PDOException;
 
 class Database
 {
@@ -57,15 +58,30 @@ class Database
     {
         $pdo = self::connect($path);
 
-        $statement = $pdo->query(
-            "SELECT Value
-            FROM AppMetadata
-            WHERE Key = 'last_data_change'
-            LIMIT 1"
-        );
+        try {
+            $statement = $pdo->query(
+                "SELECT Value
+                FROM AppMetadata
+                WHERE Key = 'last_data_change'
+                LIMIT 1"
+            );
 
-        $value = $statement->fetchColumn();
+            $value = $statement->fetchColumn();
 
-        return $value !== false ? (string) $value : null;
+            return $value !== false ? (string) $value : null;
+        } catch (PDOException $exception) {
+            /*
+             * AppMetadata wird selbst über eine Migration angelegt.
+             * Deshalb darf das Fehlen der Tabelle die Anwendung
+             * während des Migrationsvorgangs nicht blockieren.
+             */
+            if (
+                str_contains($exception->getMessage(), 'no such table: AppMetadata')
+            ) {
+                return null;
+            }
+
+            throw $exception;
+        }
     }
 }

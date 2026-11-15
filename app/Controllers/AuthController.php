@@ -51,7 +51,7 @@ class AuthController
             $backup->backupIfChanged();
         } catch (\Throwable $exception) {
             error_log(
-                'CWeide-Backup fehlgeschlagen: ' . $exception->getMessage()
+                'cweide-Backup fehlgeschlagen: ' . $exception->getMessage()
             );
         }
     }
