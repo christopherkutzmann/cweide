@@ -6,23 +6,23 @@ Wants=network.target
 [Service]
 Type=simple
 
-User=root
-Group=root
+User=www-data
+Group=www-data
 
 WorkingDirectory=/var/www/cweide
 
-ExecStart=/var/www/cweide/.nix-profile/bin/php-fpm --nodaemonize --fpm-config /var/www/cweide/deployment/php-fpm.conf
+EnvironmentFile=/etc/cweide/cweide.env
 
-Restart=always
+ExecStart=/var/lib/cweide/php-fpm/bin/cweide-php-fpm
+
+Restart=on-failure
 RestartSec=5
 
-# Prozess- und Dateisystemschutz
 PrivateTmp=true
 NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true
 
-# Schreibzugriff für Datenbank und Backups
 ReadWritePaths=/var/www/cweide/database
 ReadWritePaths=/var/www/cweide/storage
 
