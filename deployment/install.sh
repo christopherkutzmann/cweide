@@ -7,8 +7,8 @@ set -Eeuo pipefail
 # ==================================================
 
 APP_NAME="cweide"
-APP_USER="www-data"
-APP_GROUP="www-data"
+APP_USER=""
+APP_GROUP=""
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
@@ -36,6 +36,49 @@ FPM_OUTPUT=""
 
 CHECK_FAILURES=0
 CHECK_WARNINGS=0
+
+# ==================================================
+# Benutzer und Gruppe des Webservers erkennen
+# ==================================================
+
+detect_app_account() {
+    local os_id
+    local preferred_user
+    local fallback_user
+
+    os_id="$(. /etc/os-release 2>/dev/null; printf '%s' "${ID:-}")"
+
+    case "${os_id}" in
+        debian)
+            preferred_user="www-data"
+            fallback_user="nginx"
+            ;;
+        centos|rhel|rocky|almalinux|ol)
+            preferred_user="nginx"
+            fallback_user="www-data"
+            ;;
+        *)
+            preferred_user="nginx"
+            fallback_user="www-data"
+            ;;
+    esac
+
+    if id "${preferred_user}" >/dev/null 2>&1; then
+        APP_USER="${preferred_user}"
+    elif id "${fallback_user}" >/dev/null 2>&1; then
+        APP_USER="${fallback_user}"
+    else
+        APP_USER="${preferred_user}"
+    fi
+
+    if id "${APP_USER}" >/dev/null 2>&1; then
+        APP_GROUP="$(id -gn "${APP_USER}")"
+        return 0
+    fi
+
+    APP_GROUP="${APP_USER}"
+    return 1
+}
 
 # ==================================================
 # Ausgabe und Hilfsfunktionen
@@ -121,8 +164,10 @@ BEISPIELE:
 
 HINWEISE:
   - Installation und Systemänderungen benötigen root-Rechte.
-  - nginx wird von Debian verwaltet und nicht automatisch
+  - nginx wird vom Betriebssystem verwaltet und nicht automatisch
     durch dieses Skript installiert oder konfiguriert.
+  - Debian verwendet www-data, CentOS/RHEL verwendet nginx,
+    sofern der jeweilige Webserver-Benutzer vorhanden ist.
   - Die Datenbankmigrationen werden über die cweide-
     Anwendung ausgeführt.
   - Zugangsdaten werden ausschließlich als Passwort-Hash
@@ -167,11 +212,20 @@ check_system() {
     if [[ -f /etc/os-release ]]; then
         . /etc/os-release
 
-        if [[ "${ID:-}" == "debian" ]]; then
-            check_ok "Debian erkannt (${VERSION_ID:-unbekannt})"
-        else
-            check_fail "Debian erforderlich (gefunden: ${PRETTY_NAME:-unbekannt})"
-        fi
+        case "${ID:-}" in
+            debian)
+                check_ok "Debian erkannt (${VERSION_ID:-unbekannt})"
+                ;;
+            centos)
+                check_ok "CentOS erkannt (${PRETTY_NAME:-CentOS})"
+                ;;
+            rhel|rocky|almalinux|ol)
+                check_ok "RHEL-kompatibles Betriebssystem erkannt (${PRETTY_NAME:-${ID}})"
+                ;;
+            *)
+                check_fail "Unterstützt werden Debian und CentOS/RHEL (gefunden: ${PRETTY_NAME:-unbekannt})"
+                ;;
+        esac
     else
         check_fail "/etc/os-release nicht gefunden"
     fi
@@ -204,11 +258,11 @@ check_system() {
         check_fail "Nix wurde nicht gefunden"
     fi
 
-    # www-data
+    # Benutzer und Gruppe des Webservers
     if id "${APP_USER}" >/dev/null 2>&1; then
-        check_ok "Benutzer ${APP_USER} existiert"
+        check_ok "Webserver-Benutzer ${APP_USER}:${APP_GROUP} existiert"
     else
-        check_fail "Benutzer ${APP_USER} existiert nicht"
+        check_fail "Weder www-data noch nginx als Webserver-Benutzer gefunden"
     fi
 
     # nginx
@@ -279,9 +333,9 @@ check_system() {
     # Projektberechtigungen
     if id "${APP_USER}" >/dev/null 2>&1; then
         if runuser -u "${APP_USER}" -- test -r "${PROJECT_ROOT}/public/index.php"; then
-            check_ok "Projektdateien sind für www-data lesbar"
+            check_ok "Projektdateien sind für ${APP_USER} lesbar"
         else
-            check_warning "Projektdateien sind für www-data möglicherweise nicht lesbar"
+            check_warning "Projektdateien sind für ${APP_USER} möglicherweise nicht lesbar"
         fi
     fi
 
@@ -542,6 +596,33 @@ create_backup() {
 }
 
 # ==================================================
+# systemd-Dienstdatei mit erkanntem Benutzer installieren
+# ==================================================
+
+install_service_file() {
+    local temporary_file
+
+    if [[ ! -f "${PROJECT_ROOT}/deployment/cweide.service" ]]; then
+        error "systemd-Vorlage fehlt: deployment/cweide.service"
+    fi
+
+    if ! grep -q '^User=' "${PROJECT_ROOT}/deployment/cweide.service" ||
+       ! grep -q '^Group=' "${PROJECT_ROOT}/deployment/cweide.service"; then
+        error "deployment/cweide.service muss User= und Group= enthalten."
+    fi
+
+    temporary_file="$(mktemp)"
+
+    sed \
+        -e "s|^User=.*|User=${APP_USER}|" \
+        -e "s|^Group=.*|Group=${APP_GROUP}|" \
+        "${PROJECT_ROOT}/deployment/cweide.service" > "${temporary_file}"
+
+    install -o root -g root -m 0644 "${temporary_file}" "${SYSTEMD_SERVICE}"
+    rm -f "${temporary_file}"
+}
+
+# ==================================================
 # Installation
 # ==================================================
 
@@ -663,9 +744,7 @@ install_cweide() {
 
     info "systemd-Dienst wird installiert ..."
 
-    install -m 0644 \
-        "${PROJECT_ROOT}/deployment/cweide.service" \
-        "${SYSTEMD_SERVICE}"
+    install_service_file
 
     systemctl daemon-reload
     systemctl enable "${SERVICE_NAME}"
@@ -802,9 +881,7 @@ update_cweide() {
 
     info "systemd-Dienstdatei wird aktualisiert ..."
 
-    install -m 0644 \
-        "${PROJECT_ROOT}/deployment/cweide.service" \
-        "${SYSTEMD_SERVICE}"
+    install_service_file
 
     systemctl daemon-reload
     systemctl restart "${SERVICE_NAME}"
@@ -1037,6 +1114,8 @@ show_version() {
 # ==================================================
 # Befehlsauswahl
 # ==================================================
+
+detect_app_account || true
 
 COMMAND="${1:---help}"
 
