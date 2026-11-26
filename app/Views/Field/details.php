@@ -130,13 +130,13 @@ ob_start();
 
                         <?php if ($field->archivedDate !== null): ?>
 
-                            <span class="badge bg-secondary">
+                            <span class="fw-medium">
                                 <?= e(formatDate($field->archivedDate)) ?>
                             </span>
 
                         <?php else: ?>
 
-                            <span class="badge bg-success">
+                            <span class="fw-medium">
                                 Nicht archiviert
                             </span>
 
@@ -170,7 +170,7 @@ ob_start();
 
                 <a
                     href="/field/edit?id=<?= (int) $field->id ?>"
-                    class="btn btn-primary"
+                    class="btn btn-outline-primary"
                 >
                     Weide bearbeiten
                 </a>
@@ -194,7 +194,7 @@ ob_start();
 
                         <button
                             type="submit"
-                            class="btn btn-outline-secondary"
+                            class="btn btn-outline-primary"
                             onclick="return confirm('Soll diese Weide archiviert werden?');"
                         >
                             Weide archivieren

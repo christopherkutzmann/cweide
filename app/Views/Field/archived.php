@@ -56,7 +56,7 @@ ob_start();
 
                 <strong>Archivierte Weideflächen</strong>
 
-                <span class="badge bg-secondary">
+                <span class="fw-medium">
                     <?= count($fields) ?>
                     <?= count($fields) === 1 ? 'Weide' : 'Weiden' ?>
                 </span>
@@ -73,7 +73,7 @@ ob_start();
                         <tr>
                             <th>Nummer</th>
                             <th>Beschreibung</th>
-                            <th class="text-end">Fläche (ha)</th>
+                            <th class="text-end">Fläche in m²</th>
                             <th>Erstellt am</th>
                             <th>Archiviert am</th>
                             <th class="text-end">Aktion</th>
@@ -111,14 +111,14 @@ ob_start();
 
 
                                 <td class="text-nowrap">
-                                    <?= e($field->creationDate) ?>
+                                    <?= e(date('d.m.Y', strtotime($field->creationDate))) ?>
                                 </td>
 
 
                                 <td class="text-nowrap">
 
                                     <span class="text-muted">
-                                        <?= e($field->archivedDate) ?>
+                                        <?= e(date('d.m.Y', strtotime($field->archivedDate))) ?>
                                     </span>
 
                                 </td>

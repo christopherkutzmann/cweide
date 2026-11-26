@@ -83,7 +83,7 @@ ob_start();
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <h1 class="mb-0">Beweidungen</h1>
 
-    <a href="/assignment/create" class="btn btn-primary">
+    <a href="/assignment/create" class="btn btn-outline-primary">
         <i class="bi bi-plus-lg"></i>
         Neue Beweidung hinzufügen
     </a>
@@ -137,7 +137,7 @@ ob_start();
                 <?php if ($search !== ''): ?>
                     <a
                         href="<?= e('/assignment?' . http_build_query(array_merge($baseParameters, ['search' => '', 'page' => 1]))) ?>"
-                        class="btn btn-outline-secondary"
+                        class="btn btn-outline-primary"
                         title="Suche zurücksetzen"
                     >
                         <i class="bi bi-x-lg">Zurücksetzen</i>
@@ -293,15 +293,15 @@ ob_start();
                                 class="btn btn-sm btn-outline-primary"
                                 title="Bearbeiten"
                             >
-                                <i class="bi bi-pencil">Bearbeiten</i>
+                                <span class="bi bi-pencil">Bearbeiten</span>
                             </a>
 
                             <a
                                 href="/assignment/details?id=<?= (int) $assignment['Id'] ?>"
-                                class="btn btn-sm btn-outline-secondary"
+                                class="btn btn-sm btn-outline-primary"
                                 title="Details"
                             >
-                                <i class="bi bi-info-circle">Details</i>
+                                <span class="bi bi-info-circle">Details</span>
                             </a>
 
                             <form
@@ -327,7 +327,7 @@ ob_start();
                                     class="btn btn-sm btn-outline-danger"
                                     title="Löschen"
                                 >
-                                    <i class="bi bi-trash">Löschen</i>
+                                    <span class="bi bi-trash">Löschen</span>
                                 </button>
                             </form>
                         </td>

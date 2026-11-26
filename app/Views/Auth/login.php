@@ -442,7 +442,7 @@ function e(?string $value): string
     <div class="login-image">
 
         <img
-            src="/assets/images/yak-sternberg.png"
+            src="/assets/images/yakzurind.jpg"
             alt="Yak auf einer Weide in Mecklenburg"
         >
 

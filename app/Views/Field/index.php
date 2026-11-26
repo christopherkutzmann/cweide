@@ -23,12 +23,12 @@ ob_start();
     <h1 class="mb-0">Weidenbestand</h1>
 
     <div class="d-flex flex-wrap gap-2">
-        <a href="/field/archived" class="btn btn-outline-secondary">
+        <a href="/field/archived" class="btn btn-outline-primary">
             <i class="bi bi-archive"></i>
             Archivierte Weiden anzeigen
         </a>
 
-        <a href="/field/create" class="btn btn-primary">
+        <a href="/field/create" class="btn btn-outline-primary">
             <i class="bi bi-plus-lg"></i>
             Neue Weide erstellen
         </a>
@@ -49,6 +49,16 @@ ob_start();
                 placeholder="Nummer oder Beschreibung ..."
                 autocomplete="off"
             >
+
+            <button
+                type="button"
+                class="btn btn-outline-secondary"
+                id="clearFieldSearch"
+                title="Suche zurücksetzen"
+                aria-label="Suche zurücksetzen"
+            >
+                <i class="bi bi-x-lg">Zurücksetzen</i>
+            </button>
         </div>
     </div>
 </div>
@@ -60,7 +70,7 @@ ob_start();
                 <th>
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="0"
                         data-type="text"
                     >
@@ -71,7 +81,7 @@ ob_start();
                 <th>
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="1"
                         data-type="text"
                     >
@@ -82,18 +92,18 @@ ob_start();
                 <th class="text-end text-nowrap">
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="2"
                         data-type="number"
                     >
-                        Fläche in m²  <span class="sort-arrow"></span>
+                        Fläche in m² <span class="sort-arrow"></span>
                     </button>
                 </th>
 
                 <th class="text-nowrap">
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="3"
                         data-type="date"
                     >
@@ -113,7 +123,7 @@ ob_start();
                     <td class="text-nowrap" data-sort="<?= e($field->number) ?>">
                         <a
                             href="/field/details?id=<?= (int) $field->id ?>"
-                            class="text-decoration-none"
+                            class="text-decoration-none fw-bold"
                         >
                             <?= e($field->number) ?>
                         </a>
@@ -143,15 +153,15 @@ ob_start();
                             class="btn btn-sm btn-outline-primary"
                             title="Auswertung"
                         >
-                            <i class="bi bi-bar-chart">Auswertung</i>
+                            <span class="bi bi-bar-chart">Auswertung</span>
                         </a>
 
                         <a
                             href="/field/details?id=<?= (int) $field->id ?>"
-                            class="btn btn-sm btn-outline-secondary"
+                            class="btn btn-sm btn-outline-primary"
                             title="Details"
                         >
-                            <i class="bi bi-info-circle">Details</i>
+                            <span class="bi bi-info-circle">Details</span>
                         </a>
                     </td>
                 </tr>
@@ -176,7 +186,6 @@ ob_start();
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-
     const table = document.getElementById('fieldTable');
     const tbody = table.querySelector('tbody');
     const searchInput = document.getElementById('fieldSearch');
@@ -213,6 +222,8 @@ document.addEventListener('DOMContentLoaded', () => {
         resultCount.textContent = search === ''
             ? `${dataRows.length} Weiden`
             : `${visibleCount} von ${dataRows.length} Weiden`;
+
+        clearButton.disabled = search === '';
     };
 
     searchInput.addEventListener('input', filterRows);
@@ -225,9 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Sortierung
     table.querySelectorAll('.sort-button').forEach(button => {
-
         button.addEventListener('click', () => {
-
             const column = Number(button.dataset.column);
             const type = button.dataset.type;
 
@@ -235,7 +244,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const direction = currentDirection === 'asc' ? 'desc' : 'asc';
 
             dataRows.sort((a, b) => {
-
                 const cellA = a.cells[column];
                 const cellB = b.cells[column];
 
@@ -275,9 +283,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             filterRows();
         });
-
     });
 
+    // Initiale Anzeige
+    filterRows();
 });
 </script>
 

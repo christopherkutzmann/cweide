@@ -112,7 +112,7 @@ ob_start();
 
             <a
                 href="/unit/edit?id=<?= (int) $unit->id ?>"
-                class="btn btn-primary"
+                class="btn btn-outline-primary"
             >
                 Tier bearbeiten
             </a>
@@ -140,7 +140,7 @@ ob_start();
                 </button>
             </form>
 
-            <a href="/unit" class="btn btn-outline-secondary">
+            <a href="/unit" class="btn btn-outline-primary">
                 Zurück zum Tierbestand
             </a>
 

@@ -4,14 +4,33 @@ declare(strict_types=1);
 
 $csrfToken = \App\Core\Csrf::token();
 
+function e(?string $value): string
+{
+    return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+}
+
 ob_start();
 ?>
 
-<div class="row">
-    <div class="col-md-6 col-lg-5 col-xl-4">
-
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
         <h1 class="mb-1">Neue Weide erstellen</h1>
-        <h4 class="text-muted mb-3">Weidenbestand</h4>
+    </div>
+
+    <a
+        href="/field"
+        class="btn btn-outline-primary"
+    >
+        Zurück zu den Weiden
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 mb-0">Weideinformationen</h2>
+    </div>
+
+    <div class="card-body">
 
         <form method="POST" action="/field/store">
 
@@ -21,62 +40,67 @@ ob_start();
                 value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>"
             >
 
-            <div class="mb-3">
-                <label for="number" class="form-label">
-                    Weidenummer
-                </label>
+            <div class="row g-3">
 
-                <input
-                    type="text"
-                    id="number"
-                    name="number"
-                    class="form-control"
-                    required
-                    autofocus
-                >
+                <div class="col-md-6">
+                    <label for="number" class="form-label">
+                        Weidenummer
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="number"
+                        name="number"
+                        required
+                        autofocus
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="description" class="form-label">
+                        Beschreibung
+                    </label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="description"
+                        name="description"
+                    >
+                </div>
+
+                <div class="col-md-6">
+                    <label for="area" class="form-label">
+                        Fläche in m²
+                    </label>
+
+                    <input
+                        type="number"
+                        class="form-control"
+                        id="area"
+                        name="area"
+                        step="any"
+                        min="0.01"
+                        required
+                    >
+                </div>
+
             </div>
 
-            <div class="mb-3">
-                <label for="description" class="form-label">
-                    Beschreibung
-                </label>
+            <hr class="my-4">
 
-                <input
-                    type="text"
-                    id="description"
-                    name="description"
-                    class="form-control"
-                >
-            </div>
-
-            <div class="mb-3">
-                <label for="area" class="form-label">
-                    Fläche in m²
-                </label>
-
-                <input
-                    type="number"
-                    id="area"
-                    name="area"
-                    class="form-control"
-                    step="any"
-                    min="0.01"
-                    required
-                >
-            </div>
-
-            <div class="d-flex gap-2 mt-4">
+            <div class="d-flex flex-wrap gap-2">
                 <button
                     type="submit"
-                    class="btn btn-primary"
+                    class="btn btn-outline-primary"
                 >
-                    <i class="bi bi-plus-lg"></i>
                     Weide speichern
                 </button>
 
                 <a
                     href="/field"
-                    class="btn btn-outline-secondary"
+                    class="btn btn-outline-primary"
                 >
                     Abbrechen
                 </a>

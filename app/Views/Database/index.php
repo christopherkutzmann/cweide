@@ -66,7 +66,7 @@ ob_start();
                         </select>
                     </div>
 
-                    <button type="submit" class="btn btn-primary">
+                    <button type="submit" class="btn btn-outline-primary">
                         <i class="bi bi-download me-1"></i>
                         Datenbank herunterladen
                     </button>
@@ -148,7 +148,7 @@ ob_start();
                                     </div>
 
                                     <?php if ($migration['applied']): ?>
-                                        <span class="badge bg-success">
+                                        <span class="fw-medium">
                                             Ausgeführt
                                         </span>
                                     <?php else: ?>
@@ -185,7 +185,7 @@ ob_start();
                             value="<?= e($csrfToken) ?>"
                         >
 
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-outline-primary">
                             <i class="bi bi-play-fill me-1"></i>
                             Migrationen ausführen
                         </button>

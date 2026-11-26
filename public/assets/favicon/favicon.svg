@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect x="8" y="8" width="496" height="496" rx="92" fill="#315f3b"/>
+  <rect x="22" y="22" width="468" height="468" rx="78" fill="#ffffff"/>
+  <path d="M58 226 C92 116 278 52 454 104 C369 63 224 76 123 143 C84 169 64 198 58 226Z" fill="#4e8641"/>
+  <text x="256" y="310" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif"
+        font-size="190" font-weight="800" letter-spacing="-13" fill="#315f3b">CW</text>
+  <path d="M22 376 C124 315 251 312 490 334 L490 490 L22 490Z" fill="#315f3b"/>
+  <path d="M22 410 C148 347 303 327 490 348 L490 378 C312 360 159 386 22 456Z" fill="#4e8641"/>
+  <path d="M55 478 C185 397 322 364 490 382 L490 416 C340 404 220 438 113 490Z" fill="#4e8641"/>
+</svg>

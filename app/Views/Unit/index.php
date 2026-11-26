@@ -23,7 +23,7 @@ ob_start();
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <h1 class="mb-0">Tierbestand</h1>
 
-    <a href="/unit/create" class="btn btn-primary">
+    <a href="/unit/create" class="btn btn-outline-primary">
         <i class="bi bi-plus-lg"></i>
         Neues Tier hinzufügen
     </a>
@@ -43,6 +43,16 @@ ob_start();
                 placeholder="Ohrmarkennummer, Viehart oder Beschreibung ..."
                 autocomplete="off"
             >
+
+            <button
+                type="button"
+                class="btn btn-outline-secondary"
+                id="clearUnitSearch"
+                title="Suche zurücksetzen"
+                aria-label="Suche zurücksetzen"
+            >
+                <i class="bi bi-x-lg">Zurücksetzen</i>
+            </button>
         </div>
     </div>
 </div>
@@ -54,7 +64,7 @@ ob_start();
                 <th class="text-nowrap">
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="0"
                         data-type="text"
                     >
@@ -65,7 +75,7 @@ ob_start();
                 <th>
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="1"
                         data-type="text"
                     >
@@ -76,7 +86,7 @@ ob_start();
                 <th>
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="2"
                         data-type="text"
                     >
@@ -87,7 +97,7 @@ ob_start();
                 <th class="text-nowrap">
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="3"
                         data-type="date"
                     >
@@ -98,7 +108,7 @@ ob_start();
                 <th class="text-nowrap">
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="4"
                         data-type="date"
                     >
@@ -109,7 +119,7 @@ ob_start();
                 <th class="text-end">
                     <button
                         type="button"
-                        class="btn btn-link p-0 text-dark text-decoration-none sort-button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="5"
                         data-type="number"
                     >
@@ -134,6 +144,7 @@ ob_start();
                         <a
                             href="/unit/details?id=<?= (int) $unit->id ?>"
                             class="text-decoration-none"
+                            style="font-weight: 700 !important;"
                         >
                             <?= e($unit->tag) ?>
                         </a>
@@ -148,11 +159,11 @@ ob_start();
                     </td>
 
                     <td class="text-nowrap" data-sort="<?= e($unit->birthDate) ?>">
-                        <?= e($unit->birthDate) ?>
+                        <?= e(date('d.m.Y', strtotime($unit->birthDate))) ?>
                     </td>
 
                     <td class="text-nowrap" data-sort="<?= e($unit->creationDate) ?>">
-                        <?= e($unit->creationDate) ?>
+                        <?= e(date('d.m.Y', strtotime($unit->creationDate))) ?>
                     </td>
 
                     <td
@@ -168,23 +179,23 @@ ob_start();
                             class="btn btn-sm btn-outline-primary"
                             title="Beweidungen"
                         >
-                            <i class="bi bi-tree">Beweidungen</i>
+                            <span class="bi bi-tree">Beweidungen</span>
                         </a>
 
                         <a
                             href="/unit/details?id=<?= (int) $unit->id ?>"
-                            class="btn btn-sm btn-outline-secondary"
+                            class="btn btn-sm btn-outline-primary"
                             title="Details"
                         >
-                            <i class="bi bi-info-circle">Details</i>
+                            <span class="bi bi-info-circle">Details</span>
                         </a>
 
                         <a
                             href="/unit/edit?id=<?= (int) $unit->id ?>"
-                            class="btn btn-sm btn-outline-secondary"
+                            class="btn btn-sm btn-outline-primary"
                             title="Bearbeiten"
                         >
-                            <i class="bi bi-pencil">Bearbeiten</i>
+                            <span class="bi bi-pencil">Bearbeiten</span>
                         </a>
                     </td>
                 </tr>
@@ -209,7 +220,6 @@ ob_start();
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-
     const table = document.getElementById('unitTable');
     const tbody = table.querySelector('tbody');
     const searchInput = document.getElementById('unitSearch');
@@ -246,6 +256,8 @@ document.addEventListener('DOMContentLoaded', () => {
         resultCount.textContent = search === ''
             ? `${dataRows.length} Tiere`
             : `${visibleCount} von ${dataRows.length} Tieren`;
+
+        clearButton.disabled = search === '';
     };
 
     searchInput.addEventListener('input', filterRows);
@@ -258,9 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Sortierung
     table.querySelectorAll('.sort-button').forEach(button => {
-
         button.addEventListener('click', () => {
-
             const column = Number(button.dataset.column);
             const type = button.dataset.type;
 
@@ -268,7 +278,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const direction = currentDirection === 'asc' ? 'desc' : 'asc';
 
             dataRows.sort((a, b) => {
-
                 const cellA = a.cells[column];
                 const cellB = b.cells[column];
 
@@ -308,9 +317,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             filterRows();
         });
-
     });
 
+    // Initiale Anzeige
+    filterRows();
 });
 </script>
 

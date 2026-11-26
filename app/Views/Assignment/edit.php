@@ -149,13 +149,13 @@ ob_start();
             <hr class="my-4">
 
             <div class="d-flex flex-wrap gap-2">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-outline-primary">
                     Änderungen speichern
                 </button>
 
                 <a
                     href="/assignment"
-                    class="btn btn-outline-secondary"
+                    class="btn btn-outline-primary"
                 >
                     Abbrechen
                 </a>

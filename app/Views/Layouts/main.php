@@ -22,6 +22,12 @@ $lastDataChange = \App\Core\Database::getLastDataChange();
 
     <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
 
+    <link rel="icon" href="/assets/favicon/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/favicon/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/assets/favicon/apple-touch-icon.png">
+    <link rel="manifest" href="/assets/favicon/site.webmanifest">
+    <meta name="theme-color" content="#315f3b">
+
     <style>
 
         :root {

@@ -20,7 +20,7 @@ class AuthController
             if (Auth::attempt($username, $password)) {
                 $this->runBackup();
 
-                header('Location: /');
+                header('Location: /field');
                 exit;
             }
 

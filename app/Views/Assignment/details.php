@@ -75,6 +75,13 @@ ob_start();
                     </div>
                 </div>
 
+                <div class="mb-3">
+                    <div class="text-muted small mb-1">Geburtsdatum</div>
+                    <div class="fw-semibold">
+                        <?= formatDate($assignment['UnitBirthDate']) ?>
+                    </div>
+                </div>
+
                 <div>
                     <div class="text-muted small mb-1">Tierbeschreibung</div>
                     <div class="fw-semibold">
@@ -92,14 +99,6 @@ ob_start();
             </div>
 
             <div class="card-body">
-                <div class="mb-3">
-                    <div class="text-muted small mb-1">Geburtsdatum</div>
-                    <div class="fw-semibold">
-                        <?= formatDate($assignment['UnitBirthDate']) ?>
-                    </div>
-                </div>
-
-                <hr>
 
                 <div class="mb-3">
                     <div class="text-muted small mb-1">Aufweidung</div>
@@ -149,14 +148,14 @@ ob_start();
 
             <a
                 href="/assignment/edit?id=<?= (int) $assignment['Id'] ?>"
-                class="btn btn-primary"
+                class="btn btn-outline-primary"
             >
                 Beweidung bearbeiten
             </a>
 
             <a
                 href="/assignment"
-                class="btn btn-outline-secondary"
+                class="btn btn-outline-primary"
             >
                 Zurück zur Übersicht
             </a>

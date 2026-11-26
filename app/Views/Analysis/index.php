@@ -58,7 +58,7 @@ ob_start();
 
         <a
             href="/analysis"
-            class="btn btn-outline-secondary"
+            class="btn btn-outline-primary"
         >
             <i class="bi bi-arrow-counterclockwise"></i>
             Filter zurücksetzen
@@ -67,7 +67,7 @@ ob_start();
         <button
             type="submit"
             form="analysisFilter"
-            class="btn btn-primary"
+            class="btn btn-outline-primary"
         >
             <i class="bi bi-bar-chart"></i>
             Auswerten
