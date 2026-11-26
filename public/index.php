@@ -6,25 +6,33 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 $config = require __DIR__ . '/../config/config.php';
 
+// API-Anfrage erkennen
+$isApiRequest = parse_url(
+    $_SERVER['REQUEST_URI'] ?? '/',
+    PHP_URL_PATH
+) === '/api/database';
+
 // Session-Sicherheit
-$isProduction = ($config['app']['environment'] ?? 'development') === 'production';
+if (!$isApiRequest) {
+    $isProduction = ($config['app']['environment'] ?? 'development') === 'production';
 
-ini_set('session.use_strict_mode', '1');
-ini_set('session.use_only_cookies', '1');
-ini_set('session.use_trans_sid', '0');
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.use_trans_sid', '0');
 
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'domain' => '',
-    'secure' => $isProduction,
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'domain' => '',
+        'secure' => $isProduction,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
 
-session_start();
+    session_start();
+}
 
-if ($config['app']['debug']) {
+if ($config['app']['debug'] ?? false) {
     error_reporting(E_ALL);
     ini_set('display_errors', '1');
 }
@@ -38,6 +46,7 @@ use App\Controllers\UnitController;
 use App\Controllers\AssignmentController;
 use App\Controllers\AuthController;
 use App\Controllers\DatabaseController;
+use App\Controllers\ApiDatabaseController;
 
 $router = new Router();
 
@@ -221,16 +230,25 @@ $router->post('/database/migrate', function (): void {
     $controller->migrate();
 });
 
-$router->get('/database', function (): void {
-    $controller = new DatabaseController();
-    $controller->index();
+// API: Datenbank herunterladen
+$router->get('/api/database', function (): void {
+    $controller = new ApiDatabaseController();
+    $controller->download();
 });
 
 // Zugriffsschutz
-$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$path = parse_url(
+    $_SERVER['REQUEST_URI'] ?? '/',
+    PHP_URL_PATH
+);
+
+if (!is_string($path) || $path === '') {
+    $path = '/';
+}
 
 $publicRoutes = [
     '/login',
+    '/api/database',
 ];
 
 if (!in_array($path, $publicRoutes, true) && !Auth::check()) {
@@ -239,7 +257,7 @@ if (!in_array($path, $publicRoutes, true) && !Auth::check()) {
 }
 
 // CSRF-Schutz
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if (!$isApiRequest && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrfToken = $_POST['_csrf_token'] ?? null;
 
     if (!Csrf::verify(
@@ -250,6 +268,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// Dispatch
 $router->dispatch(
     $_SERVER['REQUEST_METHOD'],
     $_SERVER['REQUEST_URI']

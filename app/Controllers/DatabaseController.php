@@ -46,6 +46,18 @@ class DatabaseController
             $_SESSION['database_error']
         );
 
+        // API-Zugangsdaten
+        $apiToken = $config['api']['token'] ?? '';
+
+        $scheme = (
+            isset($_SERVER['HTTPS'])
+            && $_SERVER['HTTPS'] !== 'off'
+        ) ? 'https' : 'http';
+
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+
+        $apiUrl = $scheme . '://' . $host . '/api/database';
+
         require __DIR__ . '/../Views/Database/index.php';
     }
 

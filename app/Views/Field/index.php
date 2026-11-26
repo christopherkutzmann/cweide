@@ -57,7 +57,8 @@ ob_start();
                 title="Suche zurücksetzen"
                 aria-label="Suche zurücksetzen"
             >
-                <i class="bi bi-x-lg">Zurücksetzen</i>
+                <i class="bi bi-x-lg"></i>
+                Zurücksetzen
             </button>
         </div>
     </div>
@@ -153,7 +154,8 @@ ob_start();
                             class="btn btn-sm btn-outline-primary"
                             title="Auswertung"
                         >
-                            <span class="bi bi-bar-chart">Auswertung</span>
+                            <i class="bi bi-bar-chart"></i>
+                            Auswertung
                         </a>
 
                         <a
@@ -161,7 +163,8 @@ ob_start();
                             class="btn btn-sm btn-outline-primary"
                             title="Details"
                         >
-                            <span class="bi bi-info-circle">Details</span>
+                            <i class="bi bi-info-circle"></i>
+                            Details
                         </a>
                     </td>
                 </tr>

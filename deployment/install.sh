@@ -140,6 +140,7 @@ VERWALTUNG:
   logs          PHP-FPM-Logs anzeigen
   update        cweide aktualisieren
   version       Installierte Version anzeigen
+  api-token     API-Token erzeugen oder prüfen
 
 DATENBANK:
   database      Datenbankinformationen anzeigen
@@ -172,6 +173,7 @@ HINWEISE:
     Anwendung ausgeführt.
   - Zugangsdaten werden ausschließlich als Passwort-Hash
     in /etc/cweide/cweide.env gespeichert.
+  - Der API-Token wird ebenfalls dort gespeichert.
   - Produktive Datenbank: /var/lib/cweide/cweide.db
   - Produktive Backups:   /var/lib/cweide/backups
   - PHP-FPM-Nix-Link:     /var/lib/cweide-runtime/php-fpm
@@ -208,7 +210,6 @@ check_system() {
     echo "========================================"
     echo
 
-    # Betriebssystem
     if [[ -f /etc/os-release ]]; then
         . /etc/os-release
 
@@ -230,21 +231,18 @@ check_system() {
         check_fail "/etc/os-release nicht gefunden"
     fi
 
-    # Architektur
     if [[ "$(uname -m)" == "x86_64" ]]; then
         check_ok "Systemarchitektur x86_64"
     else
         check_fail "x86_64 erforderlich (gefunden: $(uname -m))"
     fi
 
-    # systemd
     if command -v systemctl >/dev/null 2>&1; then
         check_ok "systemd ist installiert"
     else
         check_fail "systemd wurde nicht gefunden"
     fi
 
-    # Nix
     if command -v nix >/dev/null 2>&1; then
         check_ok "Nix ist installiert"
 
@@ -258,14 +256,12 @@ check_system() {
         check_fail "Nix wurde nicht gefunden"
     fi
 
-    # Benutzer und Gruppe des Webservers
     if id "${APP_USER}" >/dev/null 2>&1; then
         check_ok "Webserver-Benutzer ${APP_USER}:${APP_GROUP} existiert"
     else
         check_fail "Weder www-data noch nginx als Webserver-Benutzer gefunden"
     fi
 
-    # nginx
     if command -v nginx >/dev/null 2>&1; then
         check_ok "nginx ist installiert"
 
@@ -284,14 +280,12 @@ check_system() {
         check_warning "nginx ist nicht installiert"
     fi
 
-    # Git
     if command -v git >/dev/null 2>&1; then
         check_ok "Git ist installiert"
     else
         check_warning "Git wurde nicht gefunden"
     fi
 
-    # Projektdateien
     local required_files=(
         "flake.nix"
         "flake.lock"
@@ -315,7 +309,6 @@ check_system() {
         fi
     done
 
-    # Port 9000
     if command -v ss >/dev/null 2>&1; then
         if ss -ltn | grep -qE '(^|[[:space:]])[^[:space:]]*:9000[[:space:]]'; then
             if systemctl is-active --quiet "${SERVICE_NAME}"; then
@@ -330,7 +323,6 @@ check_system() {
         check_warning "ss nicht vorhanden - Port 9000 konnte nicht geprüft werden"
     fi
 
-    # Projektberechtigungen
     if id "${APP_USER}" >/dev/null 2>&1; then
         if runuser -u "${APP_USER}" -- test -r "${PROJECT_ROOT}/public/index.php"; then
             check_ok "Projektdateien sind für ${APP_USER} lesbar"
@@ -416,25 +408,102 @@ build_packages() {
 }
 
 # ==================================================
-# Produktionspfade in EnvironmentFile setzen
+# Environment-Datei bearbeiten
 # ==================================================
 
 ensure_env_setting() {
     local key="$1"
     local value="$2"
+    local temporary_file
 
     if [[ ! -f "${ENV_FILE}" ]]; then
         error "Konfigurationsdatei fehlt: ${ENV_FILE}"
     fi
 
-    if grep -q "^${key}=" "${ENV_FILE}"; then
-        sed -i "s|^${key}=.*|${key}=${value}|" "${ENV_FILE}"
-    else
-        printf '%s=%s\n' "${key}" "${value}" >> "${ENV_FILE}"
+    temporary_file="$(mktemp "${ENV_DIRECTORY}/cweide.env.tmp.XXXXXX")"
+
+    awk -v key="${key}" -v value="${value}" '
+        BEGIN {
+            prefix = key "="
+            found = 0
+        }
+
+        index($0, prefix) == 1 {
+            if (!found) {
+                print prefix value
+                found = 1
+            }
+            next
+        }
+
+        {
+            print
+        }
+
+        END {
+            if (!found) {
+                print prefix value
+            }
+        }
+    ' "${ENV_FILE}" > "${temporary_file}"
+
+    chown root:root "${temporary_file}"
+    chmod 0600 "${temporary_file}"
+    mv -f "${temporary_file}" "${ENV_FILE}"
+}
+
+# ==================================================
+# API-Token erzeugen und erhalten
+# ==================================================
+
+ensure_api_token() {
+
+    require_root
+
+    if [[ ! -f "${ENV_FILE}" ]]; then
+        error "Konfigurationsdatei fehlt: ${ENV_FILE}"
     fi
 
-    chown root:root "${ENV_FILE}"
-    chmod 0600 "${ENV_FILE}"
+    local current_token
+
+    current_token="$(
+        sed -n 's/^CWEIDE_API_TOKEN=//p' "${ENV_FILE}" | tail -n 1
+    )"
+
+    current_token="${current_token#\'}"
+    current_token="${current_token%\'}"
+    current_token="${current_token#\"}"
+    current_token="${current_token%\"}"
+
+    if [[ -n "${current_token}" ]]; then
+        info "Vorhandener API-Token bleibt erhalten."
+        chown root:root "${ENV_FILE}"
+        chmod 0600 "${ENV_FILE}"
+        return 0
+    fi
+
+    if [[ -z "${PHP_BIN}" ]]; then
+        local php_output
+
+        php_output="$(
+            nix --extra-experimental-features "nix-command flakes" \
+                build .#php --no-link --print-out-paths
+        )"
+
+        PHP_BIN="${php_output}/bin/php"
+    fi
+
+    local new_token
+
+    new_token="$("${PHP_BIN}" -r 'echo bin2hex(random_bytes(32));')"
+
+    if [[ ! "${new_token}" =~ ^[a-f0-9]{64}$ ]]; then
+        error "API-Token konnte nicht sicher erzeugt werden."
+    fi
+
+    ensure_env_setting "CWEIDE_API_TOKEN" "${new_token}"
+
+    success "Neuer API-Token wurde erzeugt und gespeichert."
 }
 
 # ==================================================
@@ -650,9 +719,11 @@ install_cweide() {
     install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 "${DATA_DIRECTORY}"
     install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 "${BACKUP_DIRECTORY}"
 
-    # Produktionspfade in der systemd-EnvironmentFile sicherstellen.
     ensure_env_setting "CWEIDE_DATABASE_PATH" "${DATABASE_FILE}"
     ensure_env_setting "CWEIDE_BACKUP_DIRECTORY" "${BACKUP_DIRECTORY}"
+
+    # API-Token erzeugen, falls noch keiner vorhanden ist.
+    ensure_api_token
 
     install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 \
         "${STORAGE_DIRECTORY}"
@@ -672,8 +743,6 @@ install_cweide() {
 
     info "Datenbank wird überprüft ..."
 
-    # Ein bereits laufender Dienst darf während der Datenbankübernahme
-    # keine Schreibzugriffe mehr ausführen.
     if systemctl is-active --quiet "${SERVICE_NAME}"; then
         systemctl stop "${SERVICE_NAME}"
     fi
@@ -681,18 +750,22 @@ install_cweide() {
     if [[ ! -f "${DATABASE_FILE}" ]]; then
         if [[ -f "${LEGACY_DATABASE_FILE}" ]]; then
             info "Vorhandene Datenbank aus dem Projektverzeichnis wird übernommen ..."
+
             CWeideSource="${LEGACY_DATABASE_FILE}" \
             CWeideDestination="${DATABASE_FILE}" \
                 "${PHP_BIN}" -r '
                     $source = new SQLite3(getenv("CWeideSource"), SQLITE3_OPEN_READONLY);
                     $destination = new SQLite3(getenv("CWeideDestination"));
+
                     if (!$source->backup($destination)) {
                         fwrite(STDERR, "Übernahme der vorhandenen Datenbank fehlgeschlagen.\n");
                         exit(1);
                     }
+
                     $destination->close();
                     $source->close();
                 '
+
             success "Vorhandene Datenbank wurde übernommen; die Quelldatei bleibt als Rückfallebene erhalten."
         else
             cp "${EMPTY_DATABASE}" "${DATABASE_FILE}"
@@ -705,7 +778,6 @@ install_cweide() {
     chown "${APP_USER}:${APP_GROUP}" "${DATABASE_FILE}"
     chmod 0640 "${DATABASE_FILE}"
 
-    # Vorhandene Backups aus dem bisherigen Speicherort übernehmen.
     if [[ -d "${LEGACY_BACKUP_DIRECTORY}" ]]; then
         find "${LEGACY_BACKUP_DIRECTORY}" -maxdepth 1 -type f -name 'cweide-*.db' \
             -exec cp -n -t "${BACKUP_DIRECTORY}" -- {} +
@@ -785,8 +857,6 @@ update_cweide() {
     install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 "${DATA_DIRECTORY}"
     install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 "${BACKUP_DIRECTORY}"
 
-    # Beim Wechsel vom bisherigen Datenbankpfad die vorhandene DB zuerst
-    # übernehmen. Die alte Datei bleibt als Rückfallebene bestehen.
     if [[ ! -f "${DATABASE_FILE}" && -f "${LEGACY_DATABASE_FILE}" ]]; then
         if systemctl is-active --quiet "${SERVICE_NAME}"; then
             systemctl stop "${SERVICE_NAME}"
@@ -796,10 +866,12 @@ update_cweide() {
 
         if [[ -z "${PHP_BIN}" ]]; then
             local php_output
+
             php_output="$(
                 nix --extra-experimental-features "nix-command flakes" \
                     build .#php --no-link --print-out-paths
             )"
+
             PHP_BIN="${php_output}/bin/php"
         fi
 
@@ -808,16 +880,19 @@ update_cweide() {
             "${PHP_BIN}" -r '
                 $source = new SQLite3(getenv("CWeideSource"), SQLITE3_OPEN_READONLY);
                 $destination = new SQLite3(getenv("CWeideDestination"));
+
                 if (!$source->backup($destination)) {
                     fwrite(STDERR, "Übernahme der bisherigen Datenbank fehlgeschlagen.\n");
                     exit(1);
                 }
+
                 $destination->close();
                 $source->close();
             '
 
         chown "${APP_USER}:${APP_GROUP}" "${DATABASE_FILE}"
         chmod 0640 "${DATABASE_FILE}"
+
         success "Datenbank wurde nach ${DATABASE_FILE} übernommen."
     fi
 
@@ -832,19 +907,13 @@ update_cweide() {
 
     info "Vor der Aktualisierung wird ein Datenbank-Backup erstellt ..."
 
-    # Vor dem Codewechsel eine Sicherung mit der aktuell installierten
-    # PHP-Laufzeit erstellen.
     create_backup
 
-    # Während des Austauschs von Anwendungscode und Laufzeit keine Requests
-    # gegen einen teilweise aktualisierten Stand zulassen.
     if systemctl is-active --quiet "${SERVICE_NAME}"; then
         systemctl stop "${SERVICE_NAME}"
         service_was_stopped=1
     fi
 
-    # Falls git pull, Composer oder der Nix-Build scheitern, den Dienst
-    # mit dem vorhandenen Stand wieder starten.
     if (( service_was_stopped )); then
         trap 'systemctl start "${SERVICE_NAME}" || true' ERR
     fi
@@ -853,7 +922,6 @@ update_cweide() {
 
     git pull --ff-only
 
-    # Erst nach git pull die Pakete aus dem neuen Projektstand bauen.
     build_packages
 
     info "Composer-Abhängigkeiten werden aktualisiert ..."
@@ -866,10 +934,15 @@ update_cweide() {
         --working-dir="${PROJECT_ROOT}"
 
     install -d -o root -g root -m 0755 "${NIX_DIRECTORY}"
+    install -d -o root -g root -m 0700 "${ENV_DIRECTORY}"
     install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 "${DATA_DIRECTORY}"
     install -d -o "${APP_USER}" -g "${APP_GROUP}" -m 0750 "${BACKUP_DIRECTORY}"
+
     ensure_env_setting "CWEIDE_DATABASE_PATH" "${DATABASE_FILE}"
     ensure_env_setting "CWEIDE_BACKUP_DIRECTORY" "${BACKUP_DIRECTORY}"
+
+    # Bei älteren Installationen ohne API-Token einen erzeugen.
+    ensure_api_token
 
     info "PHP-FPM-Paket wird aktualisiert ..."
 
@@ -885,6 +958,7 @@ update_cweide() {
 
     systemctl daemon-reload
     systemctl restart "${SERVICE_NAME}"
+
     service_was_stopped=0
     trap - ERR
 
@@ -1006,6 +1080,7 @@ change_password() {
     fi
 
     local php_output
+
     php_output="$(
         nix --extra-experimental-features "nix-command flakes" \
             build .#php --no-link --print-out-paths
@@ -1017,7 +1092,6 @@ change_password() {
     local password
     local password_confirm
     local password_hash
-    local temporary_file
 
     echo
     echo "Änderung der cweide-Zugangsdaten"
@@ -1062,22 +1136,10 @@ change_password() {
         error "Passwort-Hash konnte nicht erzeugt werden."
     fi
 
-    temporary_file="${ENV_DIRECTORY}/cweide.env.tmp.$$"
-
-    umask 077
-
-    {
-        printf 'CWEIDE_AUTH_USERNAME=%s\n' "${username}"
-        printf "CWEIDE_AUTH_PASSWORD_HASH='%s'\n" "${password_hash}"
-        printf 'CWEIDE_ENVIRONMENT=production\n'
-        printf 'CWEIDE_DEBUG=false\n'
-        printf 'CWEIDE_DATABASE_PATH=%s\n' "${DATABASE_FILE}"
-        printf 'CWEIDE_BACKUP_DIRECTORY=%s\n' "${BACKUP_DIRECTORY}"
-    } > "${temporary_file}"
-
-    chown root:root "${temporary_file}"
-    chmod 0600 "${temporary_file}"
-    mv -f "${temporary_file}" "${ENV_FILE}"
+    # Nur die beiden Zugangsdaten ändern. Alle übrigen Einstellungen,
+    # insbesondere der API-Token, bleiben erhalten.
+    ensure_env_setting "CWEIDE_AUTH_USERNAME" "${username}"
+    ensure_env_setting "CWEIDE_AUTH_PASSWORD_HASH" "'${password_hash}'"
 
     systemctl restart "${SERVICE_NAME}"
 
@@ -1108,6 +1170,26 @@ show_version() {
         echo "Nix-Paket:   nicht installiert"
     fi
 
+    echo
+}
+
+# ==================================================
+# API-Token verwalten
+# ==================================================
+
+manage_api_token() {
+
+    require_root
+
+    if [[ ! -f "${ENV_FILE}" ]]; then
+        error "Konfigurationsdatei nicht gefunden: ${ENV_FILE}"
+    fi
+
+    ensure_api_token
+
+    echo
+    success "API-Token ist in ${ENV_FILE} konfiguriert."
+    echo "Der Token wird aus Sicherheitsgründen nicht im Terminal angezeigt."
     echo
 }
 
@@ -1161,12 +1243,15 @@ case "${COMMAND}" in
         create_backup
         ;;
 
-    password)
+  password)
         change_password
         ;;
 
+    api-token)
+        manage_api_token
+        ;;
+
     version)
-        show_version
         ;;
 
     *)

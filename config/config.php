@@ -13,14 +13,19 @@ return [
     ],
 
     'auth' => [
-        'username' => getenv('CWEIDE_AUTH_USERNAME') ?: '',
+        'username' => getenv('CWEIDE_AUTH_USERNAME') ?: 'admin',
         'password_hash' => getenv('CWEIDE_AUTH_PASSWORD_HASH') ?: '',
+    ],
+
+    'api' => [
+        'token' => getenv('CWEIDE_API_TOKEN') ?: '',
     ],
 
     'database' => [
         'path' => getenv('CWEIDE_DATABASE_PATH')
-            ?: __DIR__ . '/../database/cweide.db',
+            ?: dirname(__DIR__) . '/database/cweide.db',
+
         'backup_directory' => getenv('CWEIDE_BACKUP_DIRECTORY')
-            ?: __DIR__ . '/../storage/backups',
+            ?: dirname(__DIR__) . '/storage/backups',
     ],
 ];

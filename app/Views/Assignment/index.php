@@ -293,7 +293,8 @@ ob_start();
                                 class="btn btn-sm btn-outline-primary"
                                 title="Bearbeiten"
                             >
-                                <span class="bi bi-pencil">Bearbeiten</span>
+                                <i class="bi bi-pencil"></i>
+                                Bearbeiten
                             </a>
 
                             <a
@@ -301,7 +302,8 @@ ob_start();
                                 class="btn btn-sm btn-outline-primary"
                                 title="Details"
                             >
-                                <span class="bi bi-info-circle">Details</span>
+                                <i class="bi bi-info-circle"></i>
+                                Details
                             </a>
 
                             <form
@@ -327,7 +329,8 @@ ob_start();
                                     class="btn btn-sm btn-outline-danger"
                                     title="Löschen"
                                 >
-                                    <span class="bi bi-trash">Löschen</span>
+                                    <i class="bi bi-trash"></i>
+                                    Löschen
                                 </button>
                             </form>
                         </td>

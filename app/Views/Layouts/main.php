@@ -21,6 +21,7 @@ $lastDataChange = \App\Core\Database::getLastDataChange();
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> – cweide</title>
 
     <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/assets/css/bootstrap-icons-1.13.2/bootstrap-icons.min.css">
 
     <link rel="icon" href="/assets/favicon/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/favicon/favicon.svg" type="image/svg+xml">

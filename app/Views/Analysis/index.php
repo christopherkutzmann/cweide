@@ -95,6 +95,7 @@ ob_start();
                 name="fieldId"
                 id="fieldId"
                 class="form-select"
+                onchange="this.form.submit()"
             >
                 <option value="">
                     alle Weiden
@@ -133,6 +134,7 @@ ob_start();
                 name="startDate"
                 class="form-control"
                 value="<?= e($startDate) ?>"
+                onchange="this.form.submit()"
             >
 
         </div>
@@ -149,6 +151,7 @@ ob_start();
                 name="endDate"
                 class="form-control"
                 value="<?= e($endDate) ?>"
+                onchange="this.form.submit()"
             >
 
         </div>
@@ -476,10 +479,7 @@ ob_start();
                     <?php endif; ?>
 
                     <li class="page-item">
-                        <a
-                            class="page-link"
-                            href="<?= e($pageUrl($totalPages)) ?>"
-                        >
+                        <a class="page-link" href="<?= e($pageUrl($totalPages)) ?>">
                             <?= $totalPages ?>
                         </a>
                     </li>
