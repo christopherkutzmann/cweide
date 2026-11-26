@@ -43,8 +43,13 @@ class AnalysisService
      * Erstellt eine paginierte Auswertung.
      *
      * Zusammenhängende Tage werden anhand der tatsächlich anwesenden
-     * Tiere gruppiert. Mehrfach vorhandene Belegungen desselben Tieres
-     * werden dabei nur einmal berücksichtigt.
+     * Tiere und deren tagesaktuellem GV-Wert gruppiert.
+     *
+     * Mehrfach vorhandene Belegungen desselben Tieres werden dabei
+     * nur einmal berücksichtigt.
+     *
+     * Ein neuer Zeitraum beginnt, sobald sich die Kombination aus
+     * Tier-ID und dessen GV-Wert gegenüber dem Vortag verändert.
      *
      * @return array{
      *     periods: AnalysisPeriod[],
@@ -111,7 +116,8 @@ class AnalysisService
             /*
              * Tiere werden anhand ihrer UnitID gesammelt.
              * Dadurch wird ein Tier auch dann nur einmal gezählt,
-             * wenn mehrere Belegungsdatensätze für denselben Tag existieren.
+             * wenn mehrere Belegungsdatensätze für denselben Tag
+             * existieren.
              */
             $activeUnits = [];
 
@@ -153,7 +159,9 @@ class AnalysisService
                 ];
             }
 
-            // Einheitliche Reihenfolge der Tiere sicherstellen.
+            /*
+             * Einheitliche Reihenfolge der Tiere sicherstellen.
+             */
             ksort($activeUnits, SORT_NUMERIC);
 
             $unitCount = count($activeUnits);
@@ -172,11 +180,16 @@ class AnalysisService
             }
 
             /*
-             * Entscheidend für die Gruppierung sind nur die IDs
-             * der anwesenden Tiere, nicht deren tägliche GV-Werte.
+             * Für die Gruppierung sind sowohl die Tier-ID als auch
+             * der tagesaktuelle GV-Wert relevant.
+             *
+             * Der GV-Wert kann sich im Laufe der Zeit verändern,
+             * obwohl dasselbe Tier weiterhin auf der Weide steht.
+             * Deshalb reicht eine Gruppierung ausschließlich anhand
+             * der UnitIDs nicht aus.
              */
             $checksum = $this->createChecksum(
-                array_keys($activeUnits)
+                $activeUnits
             );
 
             if (
@@ -231,11 +244,23 @@ class AnalysisService
     }
 
     /**
-     * Erstellt den Vergleichsschlüssel anhand der Tier-IDs.
+     * Erstellt den Vergleichsschlüssel anhand der Tier-IDs
+     * und deren tagesaktuellem GV-Wert.
+     *
+     * Dadurch wird ein neuer Auswertungszeitraum erzeugt,
+     * sobald sich der GV-Wert eines Tieres verändert.
+     *
+     * @param array<int, array{gv: float, tag: string}> $activeUnits
      */
-    private function createChecksum(array $unitIds): string
+    private function createChecksum(array $activeUnits): string
     {
-        return implode(',', $unitIds);
+        $parts = [];
+
+        foreach ($activeUnits as $unitId => $unit) {
+            $parts[] = $unitId . ':' . $unit['gv'];
+        }
+
+        return implode(',', $parts);
     }
 
     /**
