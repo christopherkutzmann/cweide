@@ -61,10 +61,10 @@ class AssignmentController
             $sortBy = 'startDate';
         }
 
-        $sortDirection = strtolower($_GET['direction'] ?? 'asc');
+        $sortDirection = strtolower($_GET['direction'] ?? 'desc');
 
         if (!in_array($sortDirection, ['asc', 'desc'], true)) {
-            $sortDirection = 'asc';
+            $sortDirection = 'desc';
         }
 
         // Seitengröße

@@ -268,7 +268,13 @@ ob_start();
                         </td>
 
                         <td class="text-nowrap">
-                            <?= e($assignment['UnitTag']) ?>
+                            <a
+                                href="/unit/details?id=<?= (int) $assignment['UnitID'] ?>"
+                                class="text-decoration-none"
+                                style="font-weight: 700 !important;"
+                            >
+                                <?= e($assignment['UnitTag']) ?>
+                            </a>
                         </td>
 
                         <td>

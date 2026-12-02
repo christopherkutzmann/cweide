@@ -134,7 +134,7 @@ ob_start();
             </ul>
 
             <img
-                src="/images/gv_2.png"
+                src="/assets/images/gv_2.png"
                 class="img-fluid rounded border"
                 alt="Sortierungsmöglichkeiten in der GV-Auswertung"
                 style="max-width: 900px;"
@@ -210,7 +210,7 @@ ob_start();
                         Bis Version 1.3
                     </div>
                     <img
-                        src="/images/gv_0.png"
+                        src="/assets/images/gv_0.png"
                         class="img-fluid rounded border"
                         alt="GV-Auswertung bis Version 1.3"
                     >
@@ -221,7 +221,7 @@ ob_start();
                         Ab Version 1.4
                     </div>
                     <img
-                        src="/images/gv_1.png"
+                        src="/assets/images/gv_1.png"
                         class="img-fluid rounded border"
                         alt="GV-Auswertung ab Version 1.4"
                     >
