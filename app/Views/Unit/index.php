@@ -160,7 +160,7 @@ ob_start();
                     </td>
 
                     <td class="text-nowrap" data-sort="<?= e($unit->birthDate) ?>">
-                        <?= e(date('d.m.Y', strtotime($unit->birthDate))) ?>
+                        <?= $unit->birthDate ? e(date('d.m.Y', strtotime($unit->birthDate))) : '' ?>
                     </td>
 
                     <td class="text-nowrap" data-sort="<?= e($unit->creationDate) ?>">
