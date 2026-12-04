@@ -156,24 +156,58 @@ class AnalysisService
                 $activeUnits[$unitId] = [
                     'gv' => $gv,
                     'tag' => $assignment['UnitTag'] ?? '',
+                    'startDate' => $assignmentStart,
                 ];
             }
 
             /*
              * Einheitliche Reihenfolge der Tiere sicherstellen.
+             * Die Reihenfolge nach UnitID ist für die Berechnung
+             * des Checksum weiterhin relevant.
              */
             ksort($activeUnits, SORT_NUMERIC);
 
             $unitCount = count($activeUnits);
             $sumGv = 0.0;
             $singleGvs = [];
-            $unitTags = [];
+            $unitDetails = [];
 
             foreach ($activeUnits as $unit) {
                 $sumGv += $unit['gv'];
                 $singleGvs[] = $unit['gv'];
 
-                $unitTags[] = $unit['tag']
+                $unitDetails[] = [
+                    'startDate' => $unit['startDate'],
+                    'tag' => $unit['tag'],
+                    'gv' => $unit['gv'],
+                ];
+            }
+
+            /*
+             * Detail-Liste nach Aufweidedatum aufsteigend sortieren.
+             * Bei gleichem Datum entscheidet die Tiernummer.
+             */
+            usort($unitDetails, function (array $a, array $b): int {
+                $dateComparison = $b['startDate'] <=> $a['startDate'];
+
+                if ($dateComparison !== 0) {
+                    return $dateComparison;
+                }
+
+                return $a['tag'] <=> $b['tag'];
+            });
+
+            $unitTags = [];
+
+            foreach ($unitDetails as $unit) {
+                $date = new DateTimeImmutable(
+                    $unit['startDate']
+                );
+
+                $unitTags[] = 'aufgeweidet am '
+                    . $date->format('d.m.Y')
+                    . ': '
+                    . $unit['tag']
                     . ' ('
                     . $unit['gv']
                     . ' GV)';
@@ -250,7 +284,11 @@ class AnalysisService
      * Dadurch wird ein neuer Auswertungszeitraum erzeugt,
      * sobald sich der GV-Wert eines Tieres verändert.
      *
-     * @param array<int, array{gv: float, tag: string}> $activeUnits
+     * @param array<int, array{
+     *     gv: float,
+     *     tag: string,
+     *     startDate: string
+     * }> $activeUnits
      */
     private function createChecksum(array $activeUnits): string
     {

@@ -62,6 +62,57 @@ class AssignmentRepository
     }
 
     /**
+     * Gibt für jedes aktuell auf einer Weide befindliche Tier
+     * die zugehörigen Weideinformationen zurück.
+     *
+     * Bei mehreren passenden Belegungen wird die zuletzt
+     * begonnene Belegung verwendet.
+     *
+     * @return array<int, array{
+     *     fieldNumber: string,
+     *     fieldDescription: string
+     * }>
+     */
+    public function findCurrentFieldByUnits(): array
+    {
+        $statement = $this->db->query(
+            "SELECT
+                a.UnitID,
+                f.Number AS FieldNumber,
+                f.Description AS FieldDescription
+            FROM Assignment a
+            INNER JOIN Field f ON f.Id = a.FieldID
+            WHERE date(a.StartDate) <= date('now', 'localtime')
+              AND (
+                    a.EndDate IS NULL
+                    OR date(a.EndDate) >= date('now', 'localtime')
+              )
+            ORDER BY a.StartDate DESC, a.Id DESC"
+        );
+
+        $fieldsByUnit = [];
+
+        while ($row = $statement->fetch()) {
+            $unitId = (int) $row['UnitID'];
+
+            // Durch die Sortierung bleibt die zuletzt begonnene
+            // aktuelle Belegung des Tieres erhalten.
+            if (isset($fieldsByUnit[$unitId])) {
+                continue;
+            }
+
+            $fieldsByUnit[$unitId] = [
+                'fieldNumber' => (string) $row['FieldNumber'],
+                'fieldDescription' => (string) (
+                    $row['FieldDescription'] ?? ''
+                ),
+            ];
+        }
+
+        return $fieldsByUnit;
+    }
+
+    /**
      * Gibt alle Beweidungen inklusive Flächen- und Tierinformationen zurück.
      *
      * Optional kann nach einem Tier gefiltert werden.
@@ -142,6 +193,10 @@ class AssignmentRepository
         if ($fieldId !== null) {
             $sql .= ' AND a.FieldID = :fieldId';
             $params['fieldId'] = $fieldId;
+        }
+
+        if ($fieldId === null) {
+            $sql .= ' AND a.FieldID != 38';
         }
 
         if ($filterStartDate !== null) {

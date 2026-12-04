@@ -225,7 +225,6 @@ $lastDataChange = \App\Core\Database::getLastDataChange();
             --bs-btn-hover-border-color: #4e8641;
         }
 
-
         .btn {
             border-radius: 7px;
         }
@@ -248,7 +247,7 @@ $lastDataChange = \App\Core\Database::getLastDataChange();
         }
 
 
-        /* Tabellen */
+        /* Allgemeine Tabellen */
 
         .table {
             --bs-table-bg: transparent;
@@ -276,6 +275,102 @@ $lastDataChange = \App\Core\Database::getLastDataChange();
         .table-light {
             --bs-table-bg: #f2f4ed;
             --bs-table-color: var(--weide-text);
+        }
+
+
+        /* Tierbestand: Tabellenlayout */
+
+        #unitTable {
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        #unitTable th,
+        #unitTable td {
+            overflow-wrap: anywhere;
+            vertical-align: middle;
+        }
+
+        #unitTable thead th {
+            white-space: normal;
+        }
+
+        #unitTable .sort-button {
+            display: inline;
+            max-width: 100%;
+            white-space: normal;
+            text-align: left;
+            line-height: 1.3;
+        }
+
+        /* Feste Spaltenbreiten */
+
+        #unitTable th:nth-child(1),
+        #unitTable td:nth-child(1) {
+            width: 14%;
+        }
+
+        #unitTable th:nth-child(2),
+        #unitTable td:nth-child(2) {
+            width: 8%;
+        }
+
+        #unitTable th:nth-child(3),
+        #unitTable td:nth-child(3) {
+            width: 14%;
+        }
+
+        #unitTable th:nth-child(4),
+        #unitTable td:nth-child(4) {
+            width: 10%;
+        }
+
+        #unitTable th:nth-child(5),
+        #unitTable td:nth-child(5) {
+            width: 12%;
+        }
+
+        #unitTable th:nth-child(6),
+        #unitTable td:nth-child(6) {
+            width: 13%;
+        }
+
+        #unitTable th:nth-child(7),
+        #unitTable td:nth-child(7) {
+            width: 7%;
+        }
+
+        #unitTable th:nth-child(8),
+        #unitTable td:nth-child(8) {
+            width: 22%;
+        }
+
+        /* Ohrmarkennummer und Datumswerte bleiben einzeilig */
+
+        #unitTable td:nth-child(1),
+        #unitTable td:nth-child(5),
+        #unitTable td:nth-child(6) {
+            white-space: nowrap;
+        }
+
+        /* Aktionsschaltflächen dürfen umbrechen */
+
+        #unitTable td.unit-actions {
+            white-space: normal;
+            text-align: right;
+        }
+
+        #unitTable .unit-actions-inner {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: .35rem;
+        }
+
+        #unitTable .unit-actions-inner .btn {
+            flex: 0 0 auto;
+            white-space: nowrap;
+            padding: .25rem .4rem;
         }
 
 
@@ -416,6 +511,13 @@ $lastDataChange = \App\Core\Database::getLastDataChange();
                 padding: .8rem 0;
             }
 
+            /* Auf Smartphones darf die Tabelle horizontal scrollen. */
+
+            #unitTable {
+                min-width: 980px;
+                table-layout: fixed;
+            }
+
         }
 
     </style>
@@ -525,12 +627,12 @@ $lastDataChange = \App\Core\Database::getLastDataChange();
         <div class="container">
 
             <small>
-                &copy; <?= date('Y') ?> – cweide | version 3.0 | Entwicklungsstand November 2026 | Letzte Datenänderung 
+                &copy; <?= date('Y') ?> – cweide | version 3.0 | Entwicklungsstand November 2026 | Letzte Datenänderung
 
                 <?php if ($lastDataChange !== null): ?>
 
                     <?= htmlspecialchars(
-                        'am ' . (new \DateTimeImmutable($lastDataChange))->format('d.m.Y') . 
+                        'am ' . (new \DateTimeImmutable($lastDataChange))->format('d.m.Y') .
                         ' um ' . (new \DateTimeImmutable($lastDataChange))->format('H:i') . ' Uhr',
                         ENT_QUOTES,
                         'UTF-8'

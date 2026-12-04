@@ -40,7 +40,7 @@ ob_start();
                 type="search"
                 id="unitSearch"
                 class="form-control"
-                placeholder="Ohrmarkennummer, Viehart oder Beschreibung ..."
+                placeholder="Ohrmarkennummer, Viehart, Weide oder Beschreibung ..."
                 autocomplete="off"
             >
 
@@ -62,7 +62,7 @@ ob_start();
     <table class="table table-striped table-hover align-middle mb-0" id="unitTable">
         <thead class="table-light">
             <tr>
-                <th class="text-nowrap">
+                <th>
                     <button
                         type="button"
                         class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
@@ -95,22 +95,33 @@ ob_start();
                     </button>
                 </th>
 
-                <th class="text-nowrap">
+                <th>
                     <button
                         type="button"
                         class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
                         data-column="3"
+                        data-type="text"
+                    >
+                        Weide <span class="sort-arrow"></span>
+                    </button>
+                </th>
+
+                <th>
+                    <button
+                        type="button"
+                        class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
+                        data-column="4"
                         data-type="date"
                     >
                         Geburtsdatum <span class="sort-arrow"></span>
                     </button>
                 </th>
 
-                <th class="text-nowrap">
+                <th>
                     <button
                         type="button"
                         class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
-                        data-column="4"
+                        data-column="5"
                         data-type="date"
                     >
                         Erstellungsdatum <span class="sort-arrow"></span>
@@ -121,14 +132,14 @@ ob_start();
                     <button
                         type="button"
                         class="btn btn-link p-0 text-dark text-decoration-none sort-button fw-bold"
-                        data-column="5"
+                        data-column="6"
                         data-type="number"
                     >
                         GV <span class="sort-arrow"></span>
                     </button>
                 </th>
 
-                <th class="text-end text-nowrap">
+                <th class="text-end">
                     Aktionen
                 </th>
             </tr>
@@ -138,6 +149,14 @@ ob_start();
             <?php foreach ($units as $unit): ?>
                 <?php
                     $gv = (float) ($currentGvByUnit[$unit->id] ?? 0);
+
+                    $currentField = $currentFieldByUnit[$unit->id] ?? null;
+
+                    $fieldLabel = '';
+
+                    if ($currentField !== null) {
+                        $fieldLabel = $currentField['fieldNumber'];
+                    }
                 ?>
 
                 <tr>
@@ -159,6 +178,14 @@ ob_start();
                         <?= e($unit->description) ?>
                     </td>
 
+                    <td data-sort="<?= e($currentField['fieldNumber'] ?? '') ?>">
+                        <?php if ($currentField !== null): ?>
+                            <?= e($fieldLabel) ?>
+                        <?php else: ?>
+                            <span class="text-muted">–</span>
+                        <?php endif; ?>
+                    </td>
+
                     <td class="text-nowrap" data-sort="<?= e($unit->birthDate) ?>">
                         <?= $unit->birthDate ? e(date('d.m.Y', strtotime($unit->birthDate))) : '' ?>
                     </td>
@@ -174,40 +201,33 @@ ob_start();
                         <?= number_format($gv, 1, ',', '.') ?>
                     </td>
 
-                    <td class="text-end text-nowrap">
-                        <a
-                            href="/assignment?unitId=<?= (int) $unit->id ?>"
-                            class="btn btn-sm btn-outline-primary"
-                            title="Beweidungen"
-                        >
-                            <i class="bi bi-tree"></i>
-                            Beweidungen
-                        </a>
+                    <td class="unit-actions">
+                        <div class="unit-actions-inner">
+                            <a
+                                href="/assignment?unitId=<?= (int) $unit->id ?>"
+                                class="btn btn-sm btn-outline-primary"
+                                title="Beweidungen"
+                            >
+                                <i class="bi bi-tree"></i>
+                                Beweidungen
+                            </a>
 
-                        <a
-                            href="/unit/details?id=<?= (int) $unit->id ?>"
-                            class="btn btn-sm btn-outline-primary"
-                            title="Details"
-                        >
-                            <i class="bi bi-info-circle"></i>
-                            Details
-                        </a>
-
-                        <a
-                            href="/unit/edit?id=<?= (int) $unit->id ?>"
-                            class="btn btn-sm btn-outline-primary"
-                            title="Bearbeiten"
-                        >
-                            <i class="bi bi-pencil"></i>
-                            Bearbeiten
-                        </a>
+                            <a
+                                href="/unit/details?id=<?= (int) $unit->id ?>"
+                                class="btn btn-sm btn-outline-primary"
+                                title="Details"
+                            >
+                                <i class="bi bi-info-circle"></i>
+                                Details
+                            </a>
+                        </div>
                     </td>
                 </tr>
             <?php endforeach; ?>
 
             <?php if (count($units) === 0): ?>
                 <tr>
-                    <td colspan="7" class="text-center text-muted py-4">
+                    <td colspan="8" class="text-center text-muted py-4">
                         Keine Tiere vorhanden.
                     </td>
                 </tr>
@@ -225,13 +245,18 @@ ob_start();
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const table = document.getElementById('unitTable');
+
+    if (!table) {
+        return;
+    }
+
     const tbody = table.querySelector('tbody');
     const searchInput = document.getElementById('unitSearch');
     const clearButton = document.getElementById('clearUnitSearch');
     const resultCount = document.getElementById('unitResultCount');
 
     const dataRows = Array.from(tbody.querySelectorAll('tr'))
-        .filter(row => row.cells.length === 7);
+        .filter(row => row.cells.length === 8);
 
     // Suche und Filter
     const filterRows = () => {
@@ -243,7 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         dataRows.forEach(row => {
             const text = Array.from(row.cells)
-                .slice(0, 6)
+                .slice(0, 7)
                 .map(cell => cell.textContent)
                 .join(' ')
                 .toLocaleLowerCase('de');
@@ -297,6 +322,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (type === 'number') {
                     result = Number(valueA) - Number(valueB);
+                } else if (type === 'date') {
+                    result = valueA.localeCompare(valueB);
                 } else {
                     result = valueA.localeCompare(valueB, 'de', {
                         numeric: true,

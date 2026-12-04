@@ -186,7 +186,7 @@ foreach ($units as $unit) {
 
                                         <!-- Tiere der Gruppe -->
                                         <div
-                                            class="collapse show"
+                                            class="collapse"
                                             id="<?= e($groupId) ?>"
                                         >
 

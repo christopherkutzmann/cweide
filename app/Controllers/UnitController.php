@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Repositories\AssignmentRepository;
 use App\Repositories\UnitRepository;
 use App\Services\GvCalculator;
 
@@ -11,9 +12,12 @@ class UnitController
 {
     private UnitRepository $units;
 
+    private AssignmentRepository $assignments;
+
     public function __construct()
     {
         $this->units = new UnitRepository();
+        $this->assignments = new AssignmentRepository();
     }
 
     public function index(): void
@@ -30,6 +34,9 @@ class UnitController
                 $unit->birthDate
             );
         }
+
+        $currentFieldByUnit = $this->assignments
+            ->findCurrentFieldByUnits();
 
         require __DIR__ . '/../Views/Unit/index.php';
     }
